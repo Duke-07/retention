@@ -1,0 +1,35 @@
+# Game Design Document: Jam Out
+
+- **Name / One-line pitch:** **Jam Out** *(working title; stored in `Constants`)* — Tap vehicles to drive them out of a packed traffic jam without colliding.
+- **Genre:** Hybrid-casual tap puzzle
+- **Core mechanic (one verb):** Tap (single tap on a vehicle to drive it straight out along its facing direction).
+- **Controls:** One finger only — single tap. No drag, no menus before Level 1.
+- **Win / lose condition:**
+  - **Win:** Grid is empty. Award 1–3 stars based on remaining lives and coins.
+  - **Lose:** 3 lives per level (Remote Config `lives_per_level`). Tapping a blocked vehicle plays a bump animation, shakes, honks, triggers strong haptic, and costs 1 life. At 0 lives, open the Lose popup (rewarded ad to revive with 1 life, or retry).
+- **Core loop length:** 20–60 seconds per level. No timers in the first build.
+- **Progression:**
+  - 50 verified-solvable starter levels (generated & checked by `LevelSolver`), +200 more before launch.
+  - Difficulty curve:
+    - Levels 1–5: `4x4` to `5x5`, 3–6 vehicles, depth 1–2 (Level 1 has a pointing-hand hint only).
+    - Levels 6–15: `5x6`, 6–12 vehicles, depth 2–4 (introduce buses, length 3).
+    - Levels 16–30: `6x7`, 10–18 vehicles, depth 3–6 (introduce trucks and static blockers / cows).
+    - Levels 31–60: `7x9`, 14–26 vehicles, depth 4–8 (every 10th level is a hard "boss" level).
+    - Levels 61+: `9x11`, 20–40 vehicles, depth 6–12 (new obstacle types per chapter).
+  - Pacing rule: after every hard level, give two easy levels.
+- **Juice list:**
+  - **Tap:** scale pop (`1.0 -> 1.1 -> 1.0`), light haptic, soft click.
+  - **Exit:** ease-in acceleration, dust/smoke puff, slight camera nudge, combo multiplier (< 1.2s between clears) with rising audio pitch.
+  - **Bump:** move 1 cell forward, bounce back, red flash, horn SFX, strong haptic, life icon cracks.
+  - **Win:** confetti, coins fly to counter, star rating, large "Next" button.
+- **Visual style & Themes:**
+  - 3D URP with orthographic top-down camera (~55°), auto-fit to grid size, low-poly/flat-shaded vehicles, 6–8 saturated colors on a calm ground tile.
+  - Two skins to CPI-test:
+    - **Skin A:** Indian street traffic (trucks, autos, buses, tuk-tuks, cows as static blockers).
+    - **Skin B:** Neutral colorful cars.
+- **Ad placements (AppLovin MAX + Google UMP / ATT):**
+  - **Rewarded (primary earner):** Revive (Lose popup, +1 life), Undo / Hint (HUD, limited uses per level), 2x Coins (Win popup).
+  - **Interstitial (secondary):** From level 4 (`interstitial_start_level`), every 2 levels (`interstitial_every_n_levels`), 40s cooldown (`interstitial_cooldown_sec`), Win screen transition only — never mid-level or right after a rewarded ad.
+  - **Banner:** Bottom, optional, A/B test on/off (hidden on small screens if blocking gameplay).
+  - **App open ad:** Off for now.
+- **Video-ad hook:** First 2 seconds show a dense jam; 10–15s satisfying chain-clear with rising combo audio, fail-then-fix, or "99% fail this" hook.

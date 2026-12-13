@@ -29,6 +29,7 @@ Spec: `Antigravity_Game_Build_Guide.pdf` (Part 2: Jam Puzzle)
 - Initialized local Git LFS hooks (`git lfs install --local`).
 - Created `.gitignore`, `.gitattributes`, `.env.example`, and `PROGRESS.md` per G4.
 - Tested Unity project creation (`Unity.exe -batchmode -nographics -quit -createProject . -logFile create.log`); exited with code `198` (`No valid Unity Editor license found. Please activate your license.`).
+- Created project documentation: `docs/GDD.md`, `docs/TEST_LOG.md`, `docs/ASSETS.md`, and `README.md`.
 
 ### Blocked
 - Unity project creation and G4 settings require an activated Unity Personal license on this machine (`create.log` returned exit code `198`: `No valid Unity Editor license found`).
