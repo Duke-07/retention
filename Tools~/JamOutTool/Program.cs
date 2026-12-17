@@ -131,7 +131,7 @@ internal static class Program
     {
         string[] files = Directory.GetFiles(dir, "level_*.json");
         Array.Sort(files, StringComparer.Ordinal);
-        Assert(files.Length == 50, $"Expected 50 level files, found {files.Length}");
+        Assert(files.Length == 200, $"Expected 200 level files, found {files.Length}");
 
         int bosses = 0;
         int blockerLevels = 0;
@@ -144,7 +144,7 @@ internal static class Program
             if (loaded.isBoss) bosses++;
             if (solved.BlockerCount > 0) blockerLevels++;
         }
-        Console.WriteLine($"PASS: Verified {files.Length}/50 level JSON files solvable (bossLevels={bosses}, levelsWithBlockers={blockerLevels}).");
+        Console.WriteLine($"PASS: Verified {files.Length}/200 level JSON files solvable (bossLevels={bosses}, levelsWithBlockers={blockerLevels}).");
     }
 
     private static void Assert(bool cond, string message)

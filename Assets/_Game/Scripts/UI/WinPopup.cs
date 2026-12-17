@@ -10,6 +10,7 @@ namespace JamOut.UI
         public event Action OnDoubleCoinsClicked;
 
         private RectTransform _root;
+        private Text _titleText;
         private Text _starsText;
         private Text _coinsText;
         private Button _doubleBtn;
@@ -27,8 +28,8 @@ namespace JamOut.UI
                 _root, "Card", new Color(0.14f, 0.17f, 0.24f, 1f),
                 new Vector2(0.1f, 0.28f), new Vector2(0.9f, 0.74f), Vector2.zero, Vector2.zero);
 
-            UiBuilderHelper.CreateText(
-                card, "Title", "CLEARED!", 48, Color.white,
+            _titleText = UiBuilderHelper.CreateText(
+                card, "Title", "CLEARED!", 44, Color.white,
                 TextAnchor.MiddleCenter,
                 new Vector2(0.05f, 0.76f), new Vector2(0.95f, 0.94f), Vector2.zero, Vector2.zero);
 
@@ -60,9 +61,13 @@ namespace JamOut.UI
             _root.gameObject.SetActive(false);
         }
 
-        public void Show(int stars, int baseCoins, bool canShowRewarded)
+        public void Show(int stars, int baseCoins, bool canShowRewarded, string playerName = null)
         {
             _doubledClaimed = false;
+            if (_titleText != null)
+            {
+                _titleText.text = string.IsNullOrEmpty(playerName) ? "CLEARED!" : $"NICE, {playerName.ToUpperInvariant()}!";
+            }
             if (_starsText != null)
             {
                 string filled = new string('★', Mathf.Clamp(stars, 1, 3));

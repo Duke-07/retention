@@ -1,0 +1,7 @@
+<linker>
+  <assembly fullname="Assembly-CSharp">
+    <type fullname="JamOut.Services.SaveData" preserve="all"/>
+    <type fullname="JamOut.Levels.LevelData" preserve="all"/>
+    <type fullname="JamOut.Levels.VehicleSpec" preserve="all"/>
+  </assembly>
+</linker>

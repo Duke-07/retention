@@ -13,7 +13,9 @@ namespace JamOut.Core
 
         public const int DefaultLivesPerLevel = 3;
         public const float ComboWindowSeconds = 1.2f;
-        public const int StarterLevelCount = 50;
+        public const int StarterLevelCount = 200;
+        public const string DefaultPlayerName = "Driver";
+        public const int MaxPlayerNameLength = 16;
         public const int DefaultUndoLimitPerLevel = 2;
         public const int DefaultHintLimitPerLevel = 2;
 

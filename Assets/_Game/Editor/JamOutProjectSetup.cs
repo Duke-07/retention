@@ -17,6 +17,7 @@ namespace JamOut.Editor
         public static void ApplyAll()
         {
             ApplyProjectSettings();
+            OptimizeAudioImports();
             AdConfig adConfig = EnsureExampleAdConfig();
             CreateBootScene(adConfig);
             CreateGameScene();
@@ -45,11 +46,14 @@ namespace JamOut.Editor
             PlayerSettings.allowedAutorotateToLandscapeLeft = false;
             PlayerSettings.allowedAutorotateToLandscapeRight = false;
 
-            // G4: Android IL2CPP, ARM64, Min API 24, Target API 35
+            // G4 & Optimal APK Size: Android IL2CPP, ARM64, Min API 24, Target API 35, High Stripping
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)35;
+            PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.High);
+            PlayerSettings.stripEngineCode = true;
+            PlayerSettings.Android.minifyRelease = true;
 
             // G4: Disable realtime shadows for mobile hyper-casual performance
             for (int i = 0; i < QualitySettings.names.Length; i++)
@@ -57,6 +61,31 @@ namespace JamOut.Editor
                 QualitySettings.SetQualityLevel(i, false);
                 QualitySettings.shadows = ShadowQuality.Disable;
                 QualitySettings.vSyncCount = 0;
+            }
+        }
+
+        private static void OptimizeAudioImports()
+        {
+            string[] audioFiles =
+            {
+                "Assets/_Game/Audio/tap.wav",
+                "Assets/_Game/Audio/exit.wav",
+                "Assets/_Game/Audio/bump.wav",
+                "Assets/_Game/Audio/win.wav",
+                "Assets/_Game/Audio/lose.wav",
+                "Assets/_Game/Audio/button.wav"
+            };
+            foreach (string path in audioFiles)
+            {
+                var importer = AssetImporter.GetAtPath(path) as AudioImporter;
+                if (importer == null) continue;
+                AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+                settings.loadType = AudioClipLoadType.DecompressOnLoad;
+                settings.compressionFormat = AudioCompressionFormat.Vorbis;
+                settings.quality = 0.6f;
+                importer.defaultSampleSettings = settings;
+                importer.forceToMono = true;
+                importer.SaveAndReimport();
             }
         }
 

@@ -7,12 +7,14 @@ namespace JamOut.UI
     public sealed class HUD : MonoBehaviour
     {
         public event Action OnSettingsClicked;
+        public event Action OnNameClicked;
         public event Action OnUndoClicked;
         public event Action OnHintClicked;
         public event Action OnRestartClicked;
         public event Action OnMenuClicked;
 
         private Text _levelText;
+        private Text _playerNameText;
         private Text _livesText;
         private Text _coinsText;
         private Text _comboText;
@@ -53,6 +55,15 @@ namespace JamOut.UI
             _levelText = UiBuilderHelper.CreateText(
                 levelBg, "LevelText", "LV 1", 34, Color.white,
                 TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            // Tappable local player name pill below top bar (no login required)
+            Button nameBtn = UiBuilderHelper.CreateButton(
+                canvasRoot, "PlayerNameBtn", "Driver ✎", new Color(0.12f, 0.14f, 0.20f, 0.72f),
+                new Color(0.86f, 0.92f, 1f, 1f), 22,
+                new Vector2(0.30f, 1f), new Vector2(0.70f, 1f),
+                new Vector2(0f, -198f), new Vector2(0f, -156f),
+                () => OnNameClicked?.Invoke());
+            _playerNameText = nameBtn.GetComponentInChildren<Text>();
 
             // Coins & Settings top-right (G9)
             RectTransform coinsBg = UiBuilderHelper.CreatePanel(
@@ -142,6 +153,14 @@ namespace JamOut.UI
             if (_levelText != null)
             {
                 _levelText.text = isBoss ? $"BOSS {levelId}" : $"LV {levelId}";
+            }
+        }
+
+        public void SetPlayerName(string playerName)
+        {
+            if (_playerNameText != null)
+            {
+                _playerNameText.text = $"{playerName} ✎";
             }
         }
 

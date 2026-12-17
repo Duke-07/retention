@@ -19,7 +19,7 @@ namespace JamOut.Editor
         {
             EnsureBuildsDirectory();
             EditorUserBuildSettings.buildAppBundle = false;
-            Build("Builds/JamOut-debug.apk");
+            Build("Builds/JamOut-debug.apk", BuildOptions.CompressWithLz4HC);
         }
 
         [MenuItem("Jam Out/Build/Android Release AAB")]
@@ -48,7 +48,7 @@ namespace JamOut.Editor
             PlayerSettings.Android.keyaliasName = keyAlias;
             PlayerSettings.Android.keyaliasPass = keyPass;
 
-            Build("Builds/JamOut-release.aab");
+            Build("Builds/JamOut-release.aab", BuildOptions.CompressWithLz4HC);
         }
 
         private static void EnsureBuildsDirectory()
@@ -59,14 +59,14 @@ namespace JamOut.Editor
             }
         }
 
-        private static void Build(string path)
+        private static void Build(string path, BuildOptions options)
         {
             var opts = new BuildPlayerOptions
             {
                 scenes = ScenePaths,
                 locationPathName = path,
                 target = BuildTarget.Android,
-                options = BuildOptions.None
+                options = options
             };
 
             BuildReport report = BuildPipeline.BuildPlayer(opts);

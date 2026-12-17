@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using JamOut.Core;
 using UnityEngine;
 
 namespace JamOut.Services
@@ -8,6 +9,7 @@ namespace JamOut.Services
     [Serializable]
     public sealed class SaveData
     {
+        public string playerName = Constants.DefaultPlayerName;
         public int currentLevel = 1;
         public int coins = 0;
         public bool soundEnabled = true;
@@ -20,7 +22,7 @@ namespace JamOut.Services
         public int dailyStreak = 0;
         public string lastDailyClaimDate = "";
 
-        // Mid-level save/restore (G13: save/restore works after force-closing mid-level)
+        // Mid-level save/restore (stored locally on user's phone only)
         public int inProgressLevelId = 0;
         public int inProgressLives = 3;
         public List<int> inProgressRemovedVehicleIds = new List<int>();
@@ -31,10 +33,40 @@ namespace JamOut.Services
         private readonly string _savePath;
         public SaveData Data { get; private set; }
 
+        public event Action<string> OnPlayerNameChanged;
+
         public SaveManager()
         {
             _savePath = Path.Combine(Application.persistentDataPath, "jamout_save.json");
             Load();
+        }
+
+        public string PlayerName => SanitizeName(Data.playerName);
+
+        public void SetPlayerName(string rawName)
+        {
+            string clean = SanitizeName(rawName);
+            if (string.Equals(Data.playerName, clean, StringComparison.Ordinal))
+            {
+                return;
+            }
+            Data.playerName = clean;
+            Save();
+            OnPlayerNameChanged?.Invoke(clean);
+        }
+
+        public static string SanitizeName(string rawName)
+        {
+            if (string.IsNullOrWhiteSpace(rawName))
+            {
+                return Constants.DefaultPlayerName;
+            }
+            string trimmed = rawName.Trim();
+            if (trimmed.Length > Constants.MaxPlayerNameLength)
+            {
+                trimmed = trimmed.Substring(0, Constants.MaxPlayerNameLength);
+            }
+            return trimmed;
         }
 
         public void Load()
@@ -50,6 +82,7 @@ namespace JamOut.Services
                         if (loaded != null)
                         {
                             Data = loaded;
+                            Data.playerName = SanitizeName(Data.playerName);
                             if (Data.unlockedSkinIds == null)
                             {
                                 Data.unlockedSkinIds = new List<int> { 0 };

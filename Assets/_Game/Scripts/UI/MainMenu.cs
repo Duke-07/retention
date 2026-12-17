@@ -17,13 +17,16 @@ namespace JamOut.UI
         private Button _dailyBtn;
         private readonly List<Text> _skinLabels = new List<Text>();
 
+        private SaveManager _save;
+        private Text _titleText;
         private SkinManager _skins;
         private DailyReward _daily;
         private AdManager _ads;
         private AudioHapticsManager _audio;
 
-        public void BuildIfNeeded(Transform canvasRoot, SkinManager skins, DailyReward daily, AdManager ads, AudioHapticsManager audio)
+        public void BuildIfNeeded(Transform canvasRoot, SaveManager save, SkinManager skins, DailyReward daily, AdManager ads, AudioHapticsManager audio)
         {
+            _save = save;
             _skins = skins;
             _daily = daily;
             _ads = ads;
@@ -39,8 +42,8 @@ namespace JamOut.UI
                 _root, "Card", new Color(0.14f, 0.17f, 0.24f, 1f),
                 new Vector2(0.06f, 0.10f), new Vector2(0.94f, 0.90f), Vector2.zero, Vector2.zero);
 
-            UiBuilderHelper.CreateText(
-                card, "Title", "GARAGE & DAILY", 38, Color.white,
+            _titleText = UiBuilderHelper.CreateText(
+                card, "Title", "GARAGE & DAILY", 34, Color.white,
                 TextAnchor.MiddleCenter,
                 new Vector2(0.05f, 0.90f), new Vector2(0.95f, 0.98f), Vector2.zero, Vector2.zero);
 
@@ -133,6 +136,10 @@ namespace JamOut.UI
 
         private void Refresh()
         {
+            if (_titleText != null && _save != null)
+            {
+                _titleText.text = $"{_save.PlayerName.ToUpperInvariant()}'S GARAGE";
+            }
             if (_daily != null && _dailyStatusText != null && _dailyBtn != null)
             {
                 bool canClaim = _daily.CanClaimToday();

@@ -173,7 +173,7 @@ namespace JamOut.Core
             _winPopup.BuildIfNeeded(canvas.transform);
             _losePopup.BuildIfNeeded(canvas.transform);
             _settingsPopup.BuildIfNeeded(canvas.transform, _save, _consent, _iap, _audio);
-            _mainMenu.BuildIfNeeded(canvas.transform, _skins, _daily, _ads, _audio);
+            _mainMenu.BuildIfNeeded(canvas.transform, _save, _skins, _daily, _ads, _audio);
         }
 
         private void WireEvents()
@@ -182,6 +182,7 @@ namespace JamOut.Core
             tapInput.OnBackPressed += HandleBackPressed;
 
             _coins.OnCoinsChanged += coins => _hud.SetCoins(coins);
+            _save.OnPlayerNameChanged += name => _hud.SetPlayerName(name);
 
             _hud.OnUndoClicked += HandleUndoClicked;
             _hud.OnHintClicked += HandleHintClicked;
@@ -190,7 +191,13 @@ namespace JamOut.Core
             {
                 _audio.PlayButton();
                 _state = GameState.Paused;
-                _settingsPopup.Show();
+                _settingsPopup.Show(false);
+            };
+            _hud.OnNameClicked += () =>
+            {
+                _audio.PlayButton();
+                _state = GameState.Paused;
+                _settingsPopup.Show(true);
             };
             _hud.OnMenuClicked += () =>
             {
@@ -258,6 +265,7 @@ namespace JamOut.Core
             _cameraRestPos = mainCamera.transform.position;
 
             _hud.SetLevel(_currentLevel.id, _currentLevel.isBoss);
+            _hud.SetPlayerName(_save.PlayerName);
             _hud.SetLives(_lives, _maxLives);
             _hud.SetCoins(_coins.Balance);
             _hud.SetPowerupCounts(_undosLeft, _hintsLeft);
@@ -378,7 +386,7 @@ namespace JamOut.Core
             _save.Data.currentLevel = _currentLevel.id + 1;
             _save.Save();
 
-            _winPopup.Show(stars, baseCoins, _ads.IsRewardedAvailable());
+            _winPopup.Show(stars, baseCoins, _ads.IsRewardedAvailable(), _save.PlayerName);
         }
 
         private void HandleUndoClicked()

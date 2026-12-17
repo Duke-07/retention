@@ -70,5 +70,20 @@ namespace JamOut.UI
             }
             return btn;
         }
+
+        public static InputField CreateInputField(Transform parent, string name, string placeholderText, int fontSize, int characterLimit, Color bgColor, Color textColor, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            RectTransform rt = CreatePanel(parent, name, bgColor, anchorMin, anchorMax, offsetMin, offsetMax);
+            InputField field = rt.gameObject.AddComponent<InputField>();
+            field.characterLimit = characterLimit;
+
+            Text placeholder = CreateText(rt, "Placeholder", placeholderText, fontSize, new Color(textColor.r, textColor.g, textColor.b, 0.45f), TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(14f, 4f), new Vector2(-14f, -4f));
+            Text textComp = CreateText(rt, "Text", "", fontSize, textColor, TextAnchor.MiddleLeft, Vector2.zero, Vector2.one, new Vector2(14f, 4f), new Vector2(-14f, -4f));
+            textComp.supportRichText = false;
+
+            field.placeholder = placeholder;
+            field.textComponent = textComp;
+            return field;
+        }
     }
 }

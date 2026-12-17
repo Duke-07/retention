@@ -10,8 +10,8 @@ namespace JamOut.Editor
     {
         private const string LevelsFolder = "Assets/_Game/Resources/Levels";
 
-        [MenuItem("Jam Out/Levels/Regenerate 50 Levels")]
-        public static void Regenerate50Levels()
+        [MenuItem("Jam Out/Levels/Regenerate 200 Levels")]
+        public static void RegenerateLevels()
         {
             if (!Directory.Exists(LevelsFolder))
             {
