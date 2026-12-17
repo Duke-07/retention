@@ -117,7 +117,7 @@ namespace JamOut.Core
             mainCamera.clearFlags = CameraClearFlags.SolidColor;
             mainCamera.backgroundColor = new Color(0.92f, 0.94f, 0.97f, 1f);
 
-            if (FindFirstObjectByType<Light>() == null)
+            if (FindAnyObjectByType<Light>() == null)
             {
                 var lightGo = new GameObject("Directional Light");
                 Light l = lightGo.AddComponent<Light>();
@@ -127,7 +127,7 @@ namespace JamOut.Core
                 lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
             }
 
-            if (FindFirstObjectByType<EventSystem>() == null)
+            if (FindAnyObjectByType<EventSystem>() == null)
             {
                 var es = new GameObject("EventSystem");
                 es.AddComponent<EventSystem>();
@@ -151,7 +151,7 @@ namespace JamOut.Core
             }
             tapInput.SetCamera(mainCamera);
 
-            Canvas canvas = FindFirstObjectByType<Canvas>();
+            Canvas canvas = FindAnyObjectByType<Canvas>();
             if (canvas == null)
             {
                 var canvasGo = new GameObject("GameCanvas", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));

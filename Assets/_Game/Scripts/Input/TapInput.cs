@@ -69,8 +69,8 @@ namespace JamOut.Input
 #if ENABLE_LEGACY_INPUT_MANAGER
             if (UnityEngine.Input.touchCount > 0)
             {
-                Touch touch = UnityEngine.Input.GetTouch(0);
-                if (touch.phase == TouchPhase.Began)
+                UnityEngine.Touch touch = UnityEngine.Input.GetTouch(0);
+                if (touch.phase == UnityEngine.TouchPhase.Began)
                 {
                     pos = touch.position;
                     pointerId = touch.fingerId;
