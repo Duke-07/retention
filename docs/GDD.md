@@ -9,7 +9,8 @@
   - **Lose:** 3 lives per level (Remote Config `lives_per_level`). Tapping a blocked vehicle plays a bump animation, shakes, honks, triggers strong haptic, and costs 1 life. At 0 lives, open the Lose popup (rewarded ad to revive with 1 life, or retry).
 - **Core loop length:** 20–60 seconds per level. No timers in the first build.
 - **Progression:**
-  - 50 verified-solvable starter levels (generated & checked by `LevelSolver`), +200 more before launch.
+  - 200 verified-solvable levels baked in `Resources/Levels/` (generated & checked by `LevelSolver`), plus endless fallback via `LevelGenerator`.
+  - Local player profile: editable player name stored locally on the device (`jamout_save.json`), zero login required.
   - Difficulty curve:
     - Levels 1–5: `4x4` to `5x5`, 3–6 vehicles, depth 1–2 (Level 1 has a pointing-hand hint only).
     - Levels 6–15: `5x6`, 6–12 vehicles, depth 2–4 (introduce buses, length 3).
