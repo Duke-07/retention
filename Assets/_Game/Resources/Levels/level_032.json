@@ -1,0 +1,24 @@
+{
+  "id": 32,
+  "width": 7,
+  "height": 9,
+  "lives": 3,
+  "vehicles": [
+    { "id": 0, "cells": [[2,3]], "dir": "NONE", "type": "cow", "color": 0 },
+    { "id": 1, "cells": [[4,0],[3,0],[2,0]], "dir": "L", "type": "bus", "color": 5 },
+    { "id": 2, "cells": [[6,6],[6,5],[6,4]], "dir": "D", "type": "bus", "color": 5 },
+    { "id": 3, "cells": [[6,2],[5,2]], "dir": "L", "type": "car", "color": 0 },
+    { "id": 4, "cells": [[3,3],[4,3]], "dir": "R", "type": "car", "color": 2 },
+    { "id": 5, "cells": [[6,3]], "dir": "D", "type": "car", "color": 6 },
+    { "id": 6, "cells": [[3,5],[2,5],[1,5],[0,5]], "dir": "L", "type": "truck", "color": 3 },
+    { "id": 7, "cells": [[2,6],[1,6]], "dir": "L", "type": "car", "color": 0 },
+    { "id": 8, "cells": [[5,3],[5,4]], "dir": "U", "type": "car", "color": 1 },
+    { "id": 9, "cells": [[1,2],[1,1],[1,0]], "dir": "D", "type": "truck", "color": 3 },
+    { "id": 10, "cells": [[0,8],[0,7],[0,6]], "dir": "D", "type": "bus", "color": 6 },
+    { "id": 11, "cells": [[2,7],[3,7],[4,7]], "dir": "R", "type": "bus", "color": 5 },
+    { "id": 12, "cells": [[3,1]], "dir": "U", "type": "car", "color": 5 },
+    { "id": 13, "cells": [[4,8]], "dir": "U", "type": "car", "color": 4 },
+    { "id": 14, "cells": [[5,5],[4,5]], "dir": "L", "type": "car", "color": 5 },
+    { "id": 15, "cells": [[4,4]], "dir": "U", "type": "car", "color": 4 }
+  ]
+}

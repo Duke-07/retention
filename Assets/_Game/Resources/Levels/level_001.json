@@ -1,0 +1,11 @@
+{
+  "id": 1,
+  "width": 4,
+  "height": 4,
+  "lives": 3,
+  "vehicles": [
+    { "id": 0, "cells": [[2,1],[2,2]], "dir": "U", "type": "car", "color": 1 },
+    { "id": 1, "cells": [[0,1],[1,1]], "dir": "R", "type": "car", "color": 0 },
+    { "id": 2, "cells": [[0,2],[1,2]], "dir": "R", "type": "car", "color": 2 }
+  ]
+}

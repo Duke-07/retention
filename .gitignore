@@ -82,3 +82,6 @@ GoogleService-Info.plist
 Builds/
 create.log
 build.log
+Tools~/*/bin/
+Tools~/*/obj/
+

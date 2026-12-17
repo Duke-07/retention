@@ -1,0 +1,180 @@
+using System.IO;
+using JamOut.Core;
+using JamOut.Input;
+using JamOut.Services;
+using JamOut.Vehicles;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+namespace JamOut.Editor
+{
+    public static class JamOutProjectSetup
+    {
+        [MenuItem("Jam Out/Setup/Apply G4 Settings & Build Scenes")]
+        public static void ApplyAll()
+        {
+            ApplyProjectSettings();
+            AdConfig adConfig = EnsureExampleAdConfig();
+            CreateBootScene(adConfig);
+            CreateGameScene();
+            AssignBuildSettings();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[JamOutProjectSetup] Applied G4 settings and generated Boot & Game scenes.");
+        }
+
+        private static void ApplyProjectSettings()
+        {
+            // G4: Force Text & Visible Meta Files
+            EditorSettings.serializationMode = SerializationMode.ForceText;
+            VersionControlSettings.mode = "Visible Meta Files";
+
+            // G4: Company, Product, Package
+            PlayerSettings.companyName = Constants.CompanyName;
+            PlayerSettings.productName = Constants.GameTitle;
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, Constants.PackageName);
+            PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, Constants.PackageName);
+
+            // G4: Portrait only
+            PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
+            PlayerSettings.allowedAutorotateToPortrait = true;
+            PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.allowedAutorotateToLandscapeLeft = false;
+            PlayerSettings.allowedAutorotateToLandscapeRight = false;
+
+            // G4: Android IL2CPP, ARM64, Min API 24, Target API 35
+            PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
+            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+            PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)35;
+
+            // G4: Disable realtime shadows for mobile hyper-casual performance
+            for (int i = 0; i < QualitySettings.names.Length; i++)
+            {
+                QualitySettings.SetQualityLevel(i, false);
+                QualitySettings.shadows = ShadowQuality.Disable;
+                QualitySettings.vSyncCount = 0;
+            }
+        }
+
+        private static AdConfig EnsureExampleAdConfig()
+        {
+            const string dir = "Assets/_Game/Resources";
+            const string path = dir + "/AdConfig.example.asset";
+            if (!Directory.Exists(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+
+            AdConfig cfg = AssetDatabase.LoadAssetAtPath<AdConfig>(path);
+            if (cfg == null)
+            {
+                cfg = ScriptableObject.CreateInstance<AdConfig>();
+                cfg.testMode = true;
+                AssetDatabase.CreateAsset(cfg, path);
+            }
+            return cfg;
+        }
+
+        private static void CreateBootScene(AdConfig adConfig)
+        {
+            EnsureDir("Assets/_Game/Scenes");
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var bootGo = new GameObject("BootController");
+            BootController controller = bootGo.AddComponent<BootController>();
+            AssignBootReferences(controller, adConfig);
+
+            EditorSceneManager.SaveScene(scene, "Assets/_Game/Scenes/Boot.unity");
+        }
+
+        private static void CreateGameScene()
+        {
+            EnsureDir("Assets/_Game/Scenes");
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+
+            var camGo = new GameObject("Main Camera");
+            camGo.tag = "MainCamera";
+            Camera cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.92f, 0.94f, 0.97f, 1f);
+            camGo.AddComponent<AudioListener>();
+
+            var lightGo = new GameObject("Directional Light");
+            Light l = lightGo.AddComponent<Light>();
+            l.type = LightType.Directional;
+            l.intensity = 1.15f;
+            l.shadows = LightShadows.None;
+            lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+
+            var spawnerGo = new GameObject("VehicleSpawner");
+            VehicleSpawner spawner = spawnerGo.AddComponent<VehicleSpawner>();
+
+            var inputGo = new GameObject("TapInput");
+            TapInput input = inputGo.AddComponent<TapInput>();
+
+            var gmGo = new GameObject("GameManager");
+            GameManager gm = gmGo.AddComponent<GameManager>();
+            AssignGameManagerReferences(gm, cam, spawner, input);
+
+            EditorSceneManager.SaveScene(scene, "Assets/_Game/Scenes/Game.unity");
+        }
+
+        private static void AssignBootReferences(BootController controller, AdConfig adConfig)
+        {
+            var so = new SerializedObject(controller);
+            so.FindProperty("adConfig").objectReferenceValue = adConfig;
+            AssignAudioClips(so);
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AssignGameManagerReferences(GameManager gm, Camera cam, VehicleSpawner spawner, TapInput input)
+        {
+            var so = new SerializedObject(gm);
+            so.FindProperty("mainCamera").objectReferenceValue = cam;
+            so.FindProperty("spawner").objectReferenceValue = spawner;
+            so.FindProperty("tapInput").objectReferenceValue = input;
+            AssignAudioClips(so);
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AssignAudioClips(SerializedObject so)
+        {
+            SetClip(so, "tapClip", "Assets/_Game/Audio/tap.wav");
+            SetClip(so, "exitClip", "Assets/_Game/Audio/exit.wav");
+            SetClip(so, "bumpClip", "Assets/_Game/Audio/bump.wav");
+            SetClip(so, "winClip", "Assets/_Game/Audio/win.wav");
+            SetClip(so, "loseClip", "Assets/_Game/Audio/lose.wav");
+            SetClip(so, "buttonClip", "Assets/_Game/Audio/button.wav");
+        }
+
+        private static void SetClip(SerializedObject so, string propName, string assetPath)
+        {
+            AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
+            if (clip != null)
+            {
+                so.FindProperty(propName).objectReferenceValue = clip;
+            }
+        }
+
+        private static void AssignBuildSettings()
+        {
+            EditorBuildSettings.scenes = new[]
+            {
+                new EditorBuildSettingsScene("Assets/_Game/Scenes/Boot.unity", true),
+                new EditorBuildSettingsScene("Assets/_Game/Scenes/Game.unity", true)
+            };
+        }
+
+        private static void EnsureDir(string dir)
+        {
+            if (!Directory.Exists(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+        }
+    }
+}

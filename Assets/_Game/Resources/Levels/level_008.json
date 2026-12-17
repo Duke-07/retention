@@ -1,0 +1,15 @@
+{
+  "id": 8,
+  "width": 5,
+  "height": 6,
+  "lives": 3,
+  "vehicles": [
+    { "id": 0, "cells": [[2,5],[3,5]], "dir": "R", "type": "car", "color": 3 },
+    { "id": 1, "cells": [[1,0],[2,0],[3,0]], "dir": "R", "type": "bus", "color": 3 },
+    { "id": 2, "cells": [[0,5],[1,5]], "dir": "R", "type": "car", "color": 6 },
+    { "id": 3, "cells": [[4,3],[4,2],[4,1]], "dir": "D", "type": "bus", "color": 7 },
+    { "id": 4, "cells": [[0,0],[0,1],[0,2]], "dir": "U", "type": "bus", "color": 7 },
+    { "id": 5, "cells": [[2,1]], "dir": "D", "type": "car", "color": 5 },
+    { "id": 6, "cells": [[2,2],[2,3],[2,4]], "dir": "U", "type": "bus", "color": 3 }
+  ]
+}
