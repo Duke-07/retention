@@ -237,7 +237,7 @@ namespace JamOut.Vehicles
             shape.radius = 0.25f;
 
             var rend = go.GetComponent<ParticleSystemRenderer>();
-            rend.sharedMaterial = VehicleSkin.GetSharedBodyMaterial();
+            rend.sharedMaterial = VehicleSkin.GetSharedParticleMaterial();
             return ps;
         }
 
@@ -268,7 +268,7 @@ namespace JamOut.Vehicles
             shape.radius = 0.6f;
 
             var rend = go.GetComponent<ParticleSystemRenderer>();
-            rend.sharedMaterial = VehicleSkin.GetSharedBodyMaterial();
+            rend.sharedMaterial = VehicleSkin.GetSharedParticleMaterial();
             return ps;
         }
     }

@@ -278,8 +278,18 @@ namespace JamOut.Core
         private void RefreshCurrentLevelVisuals()
         {
             if (_currentLevel == null || _grid == null) return;
+            _activeExitingCount = 0;
             spawner.SpawnLevel(_currentLevel, _grid, _skins);
             UpdateOnboardingHint();
+        }
+
+        public GameState State => _state;
+        public LevelData CurrentLevel => _currentLevel;
+        public int LivesRemaining => _lives;
+
+        public void TriggerVehicleTapForTest(Vehicle vehicle)
+        {
+            HandleVehicleTapped(vehicle);
         }
 
         private void HandleVehicleTapped(Vehicle vehicle)

@@ -55,7 +55,7 @@ namespace JamOut.UI
             UiBuilderHelper.CreateButton(
                 card, "SaveNameBtn", "SAVE", new Color(0.18f, 0.66f, 0.92f, 1f), Color.white, 24,
                 new Vector2(0.68f, 0.76f), new Vector2(0.90f, 0.86f), Vector2.zero, Vector2.zero,
-                SaveNameFromInput);
+                () => SaveNameFromInput(true));
 
             _nameStatusText = UiBuilderHelper.CreateText(
                 card, "LocalSaveNote", "Saved on this phone only (no account needed)", 18,
@@ -132,7 +132,7 @@ namespace JamOut.UI
                 new Vector2(0.20f, 0.02f), new Vector2(0.80f, 0.10f), Vector2.zero, Vector2.zero,
                 () =>
                 {
-                    SaveNameFromInput();
+                    SaveNameFromInput(false);
                     _audio?.PlayButton();
                     Hide();
                     OnCloseClicked?.Invoke();
@@ -141,7 +141,7 @@ namespace JamOut.UI
             _root.gameObject.SetActive(false);
         }
 
-        private void SaveNameFromInput()
+        private void SaveNameFromInput(bool playSound)
         {
             if (_save == null || _nameInput == null) return;
             _save.SetPlayerName(_nameInput.text);
@@ -150,7 +150,10 @@ namespace JamOut.UI
             {
                 _nameStatusText.text = $"Saved locally as \"{_save.PlayerName}\"";
             }
-            _audio?.PlayButton();
+            if (playSound)
+            {
+                _audio?.PlayButton();
+            }
         }
 
         public void Show(bool focusNameField = false)

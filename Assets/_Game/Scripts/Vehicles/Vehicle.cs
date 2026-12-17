@@ -35,6 +35,13 @@ namespace JamOut.Vehicles
             _mpb = new MaterialPropertyBlock();
         }
 
+        private void OnDisable()
+        {
+            StopActiveAnim();
+            _isHintHighlighted = false;
+            transform.localScale = Vector3.one;
+        }
+
         private void Update()
         {
             if (_isHintHighlighted && _animRoutine == null)

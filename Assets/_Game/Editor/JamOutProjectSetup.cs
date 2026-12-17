@@ -18,6 +18,7 @@ namespace JamOut.Editor
         {
             ApplyProjectSettings();
             OptimizeAudioImports();
+            EnsureSharedMaterials();
             AdConfig adConfig = EnsureExampleAdConfig();
             CreateBootScene(adConfig);
             CreateGameScene();
@@ -86,6 +87,55 @@ namespace JamOut.Editor
                 importer.defaultSampleSettings = settings;
                 importer.forceToMono = true;
                 importer.SaveAndReimport();
+            }
+        }
+
+        private static void EnsureSharedMaterials()
+        {
+            const string matDir = "Assets/_Game/Resources/Materials";
+            EnsureDir(matDir);
+
+            CreateOrUpdateMaterial(
+                matDir + "/JamOut_BodyMat.mat",
+                Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard"),
+                mat =>
+                {
+                    mat.enableInstancing = true;
+                    if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.25f);
+                });
+
+            CreateOrUpdateMaterial(
+                matDir + "/JamOut_ShadowMat.mat",
+                Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color"),
+                mat =>
+                {
+                    mat.enableInstancing = true;
+                    Color shadowCol = new Color(0.08f, 0.10f, 0.14f, 0.28f);
+                    if (mat.HasProperty("_BaseColor")) mat.SetColor("_BaseColor", shadowCol);
+                    if (mat.HasProperty("_Color")) mat.SetColor("_Color", shadowCol);
+                });
+
+            CreateOrUpdateMaterial(
+                matDir + "/JamOut_ParticleMat.mat",
+                Shader.Find("Universal Render Pipeline/Particles/Unlit") ?? Shader.Find("Particles/Standard Unlit"),
+                mat => { });
+        }
+
+        private static void CreateOrUpdateMaterial(string path, Shader shader, System.Action<Material> configure)
+        {
+            if (shader == null) return;
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = new Material(shader);
+                configure?.Invoke(mat);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            else
+            {
+                mat.shader = shader;
+                configure?.Invoke(mat);
+                EditorUtility.SetDirty(mat);
             }
         }
 
