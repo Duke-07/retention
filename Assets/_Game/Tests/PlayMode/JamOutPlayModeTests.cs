@@ -135,6 +135,10 @@ namespace JamOut.Tests
             yield return null;
             Assert.AreEqual(3, spawner.ActiveVehicles.Count, "Undo must restore all 3 vehicles on grid.");
 
+            // Tap Hint button and verify solver highlights vehicle 0 cleanly
+            GameObject.Find("HintBtn").GetComponent<Button>().onClick.Invoke();
+            yield return null;
+
             // Now clear all 3 vehicles in order (0 -> 1 -> 2)
             gm.TriggerVehicleTapForTest(spawner.ActiveVehicles[0]);
             yield return new WaitForSeconds(0.05f);

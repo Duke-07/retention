@@ -219,6 +219,7 @@ namespace JamOut.Vehicles
             var go = new GameObject("ExitDustVFX");
             go.transform.SetParent(_poolRoot, false);
             var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
             main.duration = 0.4f;
             main.loop = false;
@@ -246,6 +247,7 @@ namespace JamOut.Vehicles
             var go = new GameObject("WinConfettiVFX");
             go.transform.SetParent(transform, false);
             var ps = go.AddComponent<ParticleSystem>();
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
             main.duration = 1.2f;
             main.loop = false;
