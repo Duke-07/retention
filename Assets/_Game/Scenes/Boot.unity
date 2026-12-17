@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &1857365846
+--- !u!1 &253739941
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,8 +127,9 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1857365848}
-  - component: {fileID: 1857365847}
+  - component: {fileID: 253739944}
+  - component: {fileID: 253739943}
+  - component: {fileID: 253739942}
   m_Layer: 0
   m_Name: BootController
   m_TagString: Untagged
@@ -136,13 +137,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1857365847
+--- !u!114 &253739942
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1857365846}
+  m_GameObject: {fileID: 253739941}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2b81eb85f35b10b44a1a3e5c8b16be5c, type: 3}
@@ -155,13 +156,21 @@ MonoBehaviour:
   winClip: {fileID: 8300000, guid: b2f83216d3520634bb18e7b8f5790ba6, type: 3}
   loseClip: {fileID: 8300000, guid: a6ad481773572ae4383bd90f6f0ab1f9, type: 3}
   buttonClip: {fileID: 8300000, guid: 8d3c2e92c4083bb48a729e859e1b61d4, type: 3}
---- !u!4 &1857365848
+--- !u!81 &253739943
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 253739941}
+  m_Enabled: 1
+--- !u!4 &253739944
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1857365846}
+  m_GameObject: {fileID: 253739941}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -174,4 +183,4 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1857365848}
+  - {fileID: 253739944}

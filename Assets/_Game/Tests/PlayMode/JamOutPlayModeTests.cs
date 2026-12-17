@@ -59,7 +59,12 @@ namespace JamOut.Tests
 
         private IEnumerator BootIntoGameScene()
         {
-            SceneManager.LoadScene(Constants.BootSceneName);
+            AsyncOperation bootOp = SceneManager.LoadSceneAsync(Constants.BootSceneName, LoadSceneMode.Single);
+            while (!bootOp.isDone)
+            {
+                yield return null;
+            }
+
             float timeout = 5f;
             while (SceneManager.GetActiveScene().name != Constants.GameSceneName && timeout > 0f)
             {

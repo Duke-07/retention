@@ -164,6 +164,7 @@ namespace JamOut.Editor
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
             var bootGo = new GameObject("BootController");
+            bootGo.AddComponent<AudioListener>();
             BootController controller = bootGo.AddComponent<BootController>();
             AssignBootReferences(controller, adConfig);
 
