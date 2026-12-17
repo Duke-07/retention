@@ -16,6 +16,7 @@ Spec: `Antigravity_Game_Build_Guide.pdf` (Part 2: Jam Puzzle)
   - **Editor (`G12` / Prompt 3):** `BuildScript` (`BuildAndroidApk`, `BuildAndroidAab` via env vars), `LevelGeneratorEditor` (`Regenerate 50 Levels`, `Verify All Levels`), `JamOutProjectSetup` (`ApplyAll` to configure G4 settings and create `Boot.unity`, `Game.unity`, and `AdConfig.example.asset`).
 - Generated and verified **50 solvable starter levels** (`Assets/_Game/Resources/Levels/level_001.json` .. `level_050.json`) via `Tools~/JamOutTool`.
 - Synthesized **6 original CC0 WAV SFX** (`tap.wav`, `exit.wav`, `bump.wav`, `win.wav`, `lose.wav`, `button.wav`) via `Tools~/generate_sfx.py` and documented them in `docs/ASSETS.md`.
+- Added Unity `6000.6.12f1` URP 3D `Packages/` (`manifest.json`, `packages-lock.json`), `ProjectSettings/` (including `ProjectVersion.txt`, Force Text, Visible Meta Files, `com.nimbic.jamout`, IL2CPP ARM64, Min API 24, Target API 35, Portrait, 60 FPS), and `Assets/Settings/` (URP mobile quality with shadows disabled).
 - Verified all C# code:
   - `Tools~/JamOutTool` unit tests + `50/50` level JSON verification passed.
   - `Tools~/UnityCompileCheck` compiled all runtime & Editor scripts against Unity `6000.6.12f1` assemblies (`UnityEngine*.dll`, `UnityEditor*.dll`, `UnityEngine.UI.dll`, `Unity.InputSystem.dll`) across Editor, Android+InputSystem, and Android+LegacyInput with **0 errors, 0 warnings**.
