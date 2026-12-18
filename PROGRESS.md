@@ -13,18 +13,23 @@ Spec: `Antigravity_Game_Build_Guide.pdf` (Part 2: Jam Puzzle)
   - Updated `Constants.cs`, `VehicleSkin.cs`, and `Vehicle.cs` with an 8-color candy vehicle palette, glossier material smoothness (`0.58f`), and multi-color toy details (wheels, cyan windshields, headlights/taillights, roof caps, gold arrows, and striped/toy blockers).
   - Enhanced `VehicleSpawner.cs`, `GameManager.cs`, and `JamOutProjectSetup.cs` with a sky-blue camera backdrop, sunny lawn ground plane, cobalt board surround, 4 corner toy trees, colorful exit dust VFX, and 65-particle rainbow win confetti.
   - Restyled `UiBuilderHelper.cs`, `HUD.cs`, `MainMenu.cs`, `WinPopup.cs`, `LosePopup.cs`, and `SettingsPopup.cs` with outlined arcade cards, colorful header banners, and candy-colored buttons while keeping all existing controls and PlayMode paths intact.
+- **Zoomify Studios branding, colorful logo art & fun sound upgrade (`fb73594`, `133a37c`, `d922bc3`):**
+  - Generated and optimized 512px PNG artwork: app icon (`Assets/_Game/Art/JamOut_Icon.png`), `ZoomifyStudios_Logo.png`, and `JamOut_Logo.png`; wired Android/default icons and Sprite/Crunch compression in `JamOutProjectSetup.cs`.
+  - Built an animated `"CREATED BY ZOOMIFY STUDIOS"` boot splash screen in `BootController.cs` with bouncing studio emblem, **Jam Out!** badge, rainbow loading progress bar, and startup chime (`Constants.CompanyName = "Zoomify Studios"`).
+  - Upgraded `Tools~/generate_sfx.py` and `AudioHapticsManager.cs` with multi-channel SFX/chimes/BGM: bubbly woodblock `tap.wav`, glossy `button.wav`, turbo `exit.wav`, springy cartoon `bump.wav`, `combo.wav`, `coin.wav`, `undo.wav`, `startup.wav`, marimba fanfare `win.wav`, gentle `lose.wav`, and an 8s cheerful xylophone loop `bgm.wav`.
+  - Added rainbow board outer trim segments, bobbing corner toy balloons, gently swaying fluffy sky clouds, color-matched `ExitDustVFX`, rainbow UI header bars, HUD/Win logo badges, and `"Created by Zoomify Studios"` footer in `SettingsPopup.cs`.
 - **Rebuilt Android Debug APK:**
-  - Ran `JamOutProjectSetup.ApplyAll` (`exit code 0`) and `BuildScript.BuildAndroidApk` (`exit code 0`) in Unity `6000.6.12f1`: **`Builds/JamOut-debug.apk` = `21.79 MB`** (`22,846,259` bytes).
+  - Ran `JamOutProjectSetup.ApplyAll` (`exit code 0`) and `BuildScript.BuildAndroidApk` (`exit code 0`) in Unity `6000.6.12f1`: **`Builds/JamOut-debug.apk` = `22.51 MB`** (`23,606,559` bytes).
 
 ### Verified
-- Unity PlayMode test suite (`unity test . --mode PlayMode`): **PASS `5/5`** (`0` failures, `0` skipped, `5.06s`):
+- Unity PlayMode test suite (`unity test . --mode PlayMode`): **PASS `5/5`** (`0` failures, `0` skipped, `12.54s`), including `ZoomifyStudiosTitle` splash check and `ZoomifyStudios_Logo` / `JamOut_Logo` / `HudGameLogo` asset checks:
   - `All200Levels_LoadAndSpawnCleanly`
   - `BootToGameScene_LoadsLevel1AndValidMaterials`
   - `Gameplay_BumpUndoClearWinAndNextLevel_WorksEndToEnd`
   - `Gameplay_ZeroLives_OpensLosePopupAndReviveContinues`
   - `Settings_EditPlayerName_AndDailyReward_PersistLocally`
 - `JamOutTool --verify-levels`: **PASS** (all unit tests + `200/200` levels solvable; `bossLevels=20`, `levelsWithBlockers=185`).
-- Unity `6000.6.12f1` `JamOutProjectSetup.ApplyAll` & `BuildScript.BuildAndroidApk`: **PASS (`Builds/JamOut-debug.apk`, `21.79 MB`)**.
+- Unity `6000.6.12f1` `JamOutProjectSetup.ApplyAll` & `BuildScript.BuildAndroidApk`: **PASS (`Builds/JamOut-debug.apk`, `22.51 MB`)**.
 
 ## Session 4 (2026-12-17)
 
