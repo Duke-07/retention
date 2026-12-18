@@ -43,21 +43,29 @@ namespace JamOut.UI
                 _root, "Card", new Color(1.00f, 0.82f, 0.16f, 1f), new Color(0.32f, 0.18f, 0.72f, 1f),
                 new Vector2(0.06f, 0.10f), new Vector2(0.94f, 0.90f), 8f);
 
+            UiBuilderHelper.CreateRainbowBar(
+                card, "RainbowTop",
+                new Vector2(0.01f, 0.975f), new Vector2(0.99f, 0.992f), Vector2.zero, Vector2.zero);
+
             _titleText = UiBuilderHelper.CreateText(
                 card, "Title", "GARAGE & DAILY", 34, Color.white,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.05f, 0.90f), new Vector2(0.95f, 0.98f), Vector2.zero, Vector2.zero);
+                new Vector2(0.05f, 0.89f), new Vector2(0.95f, 0.97f), Vector2.zero, Vector2.zero);
 
             _dailyBtn = UiBuilderHelper.CreateButton(
                 card, "DailyBtn", "CLAIM DAILY", new Color(1.00f, 0.60f, 0.08f, 1f), Color.white, 26,
                 new Vector2(0.08f, 0.80f), new Vector2(0.92f, 0.88f), Vector2.zero, Vector2.zero,
                 () =>
                 {
-                    _audio?.PlayButton();
                     int gained = _daily.TryClaim();
                     if (gained > 0)
                     {
+                        _audio?.PlayCoin();
                         Refresh();
+                    }
+                    else
+                    {
+                        _audio?.PlayButton();
                     }
                 });
             _dailyStatusText = _dailyBtn.GetComponentInChildren<Text>();

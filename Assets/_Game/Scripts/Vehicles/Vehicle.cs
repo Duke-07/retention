@@ -16,6 +16,7 @@ namespace JamOut.Vehicles
         public bool IsBlocker { get; private set; }
         public int CellLength { get; private set; }
         public Vector3 HomeWorldPosition { get; private set; }
+        public Color BodyColor => _baseColor;
 
         private readonly List<Renderer> _tintedRenderers = new List<Renderer>();
         private readonly List<GameObject> _visualParts = new List<GameObject>();

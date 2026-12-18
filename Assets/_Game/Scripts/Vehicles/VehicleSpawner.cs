@@ -14,6 +14,8 @@ namespace JamOut.Vehicles
         private readonly Queue<Vehicle> _vehiclePool = new Queue<Vehicle>();
         private readonly Dictionary<int, Vehicle> _activeVehicles = new Dictionary<int, Vehicle>();
         private readonly List<GameObject> _boardObjects = new List<GameObject>();
+        private readonly List<(Transform tr, Vector3 basePos, float phase, bool isCloud)> _animatedProps =
+            new List<(Transform tr, Vector3 basePos, float phase, bool isCloud)>();
         private readonly Queue<ParticleSystem> _dustPool = new Queue<ParticleSystem>();
 
         private Transform _boardRoot;
@@ -23,6 +25,27 @@ namespace JamOut.Vehicles
 
         public float CellSize => cellSize;
         public IReadOnlyDictionary<int, Vehicle> ActiveVehicles => _activeVehicles;
+
+        private void Update()
+        {
+            if (_animatedProps.Count == 0) return;
+            float t = Time.time;
+            for (int i = 0; i < _animatedProps.Count; i++)
+            {
+                var item = _animatedProps[i];
+                if (item.tr == null) continue;
+                if (item.isCloud)
+                {
+                    float swayX = Mathf.Sin(t * 0.45f + item.phase) * 0.25f;
+                    item.tr.position = item.basePos + new Vector3(swayX, Mathf.Sin(t * 0.8f + item.phase) * 0.08f, 0f);
+                }
+                else
+                {
+                    float bobY = Mathf.Sin(t * 2.2f + item.phase) * 0.12f;
+                    item.tr.position = item.basePos + new Vector3(0f, bobY, 0f);
+                }
+            }
+        }
 
         private void EnsureRoots()
         {
@@ -65,6 +88,7 @@ namespace JamOut.Vehicles
                 }
             }
             _boardObjects.Clear();
+            _animatedProps.Clear();
         }
 
         public void SpawnLevel(LevelData level, GridModel grid, SkinManager skinManager)
@@ -116,11 +140,16 @@ namespace JamOut.Vehicles
             cam.orthographicSize = Mathf.Max(orthoForWidth, orthoForHeight, 4.4f);
         }
 
-        public void SpawnExitDust(Vector3 worldPos)
+        public void SpawnExitDust(Vector3 worldPos, Color? tintColor = null)
         {
             EnsureRoots();
             ParticleSystem ps = _dustPool.Count > 0 ? _dustPool.Dequeue() : CreateDustParticleSystem();
             ps.transform.position = worldPos + Vector3.up * 0.25f;
+
+            var main = ps.main;
+            Color primary = tintColor ?? new Color(1.00f, 0.88f, 0.22f, 1f);
+            main.startColor = new ParticleSystem.MinMaxGradient(primary, Color.white);
+
             ps.gameObject.SetActive(true);
             ps.Play();
             StartCoroutine(RecycleDustLater(ps, 0.8f));
@@ -179,20 +208,54 @@ namespace JamOut.Vehicles
             // Vibrant cobalt-indigo road surround frame
             CreateBoardBlock(
                 "BoardSurround", PrimitiveType.Cube,
-                new Vector3(centerX, -0.15f, centerZ),
-                new Vector3((width + 0.65f) * cellSize, 0.18f, (height + 0.65f) * cellSize),
+                new Vector3(centerX, -0.16f, centerZ),
+                new Vector3((width + 0.72f) * cellSize, 0.18f, (height + 0.72f) * cellSize),
                 mat, Constants.RoadFrameColor, mpb);
 
-            // Playful candy-striped corner bollards around the board (clear of exit lanes)
+            // Colorful rainbow outer border trim segments around road surround
+            float outerHalfW = (width + 0.80f) * 0.5f * cellSize;
+            float outerHalfH = (height + 0.80f) * 0.5f * cellSize;
+            for (int x = 0; x < width; x++)
+            {
+                Color stripeCol = Constants.RainbowAccentColors[x % Constants.RainbowAccentColors.Length];
+                float wx = x * cellSize;
+                CreateBoardBlock(
+                    $"TrimTop_{x}", PrimitiveType.Cube,
+                    new Vector3(wx, -0.05f, centerZ + outerHalfH),
+                    new Vector3(cellSize * 0.72f, 0.08f, 0.12f),
+                    mat, stripeCol, mpb);
+                CreateBoardBlock(
+                    $"TrimBot_{x}", PrimitiveType.Cube,
+                    new Vector3(wx, -0.05f, centerZ - outerHalfH),
+                    new Vector3(cellSize * 0.72f, 0.08f, 0.12f),
+                    mat, stripeCol, mpb);
+            }
+            for (int y = 0; y < height; y++)
+            {
+                Color stripeCol = Constants.RainbowAccentColors[(y + 2) % Constants.RainbowAccentColors.Length];
+                float wz = y * cellSize;
+                CreateBoardBlock(
+                    $"TrimLeft_{y}", PrimitiveType.Cube,
+                    new Vector3(centerX - outerHalfW, -0.05f, wz),
+                    new Vector3(0.12f, 0.08f, cellSize * 0.72f),
+                    mat, stripeCol, mpb);
+                CreateBoardBlock(
+                    $"TrimRight_{y}", PrimitiveType.Cube,
+                    new Vector3(centerX + outerHalfW, -0.05f, wz),
+                    new Vector3(0.12f, 0.08f, cellSize * 0.72f),
+                    mat, stripeCol, mpb);
+            }
+
+            // Playful candy-striped corner trees & bobbing balloons around the board
             Color[] cornerColors =
             {
                 new Color(1.00f, 0.82f, 0.12f, 1f), // Sunny Gold
-                new Color(1.00f, 0.36f, 0.52f, 1f), // Coral Pink
+                new Color(1.00f, 0.34f, 0.56f, 1f), // Bubblegum Pink
                 new Color(0.18f, 0.88f, 0.54f, 1f), // Mint Green
                 new Color(0.24f, 0.72f, 1.00f, 1f)  // Sky Blue
             };
-            float halfW = (width * 0.5f + 0.45f) * cellSize;
-            float halfH = (height * 0.5f + 0.45f) * cellSize;
+            float halfW = (width * 0.5f + 0.62f) * cellSize;
+            float halfH = (height * 0.5f + 0.62f) * cellSize;
             Vector3[] corners =
             {
                 new Vector3(centerX - halfW, 0.05f, centerZ - halfH),
@@ -203,7 +266,12 @@ namespace JamOut.Vehicles
             for (int c = 0; c < corners.Length; c++)
             {
                 SpawnToyTree(corners[c], cornerColors[c], mat, mpb);
+                SpawnCornerBalloon(corners[c] + new Vector3(c % 2 == 0 ? -0.45f : 0.45f, 0.95f, 0f), cornerColors[(c + 1) % cornerColors.Length], c * 1.4f, mat, mpb);
             }
+
+            // Fluffy pastel sky clouds floating outside left/right meadow borders
+            SpawnFluffyCloud(new Vector3(centerX - halfW - 1.9f, 1.6f, centerZ + 0.6f), 0.2f, mat, mpb);
+            SpawnFluffyCloud(new Vector3(centerX + halfW + 1.9f, 1.7f, centerZ - 0.5f), 2.1f, mat, mpb);
 
             // Crisp bright checkerboard tiles
             for (int x = 0; x < width; x++)
@@ -231,11 +299,61 @@ namespace JamOut.Vehicles
             CreateBoardBlock(
                 "TreeCrown", PrimitiveType.Sphere,
                 pos + new Vector3(0f, 0.46f, 0f),
-                new Vector3(0.74f, 0.74f, 0.74f),
-                mat, Color.Lerp(new Color(0.22f, 0.88f, 0.42f, 1f), crownTint, 0.45f), mpb);
+                new Vector3(0.76f, 0.76f, 0.76f),
+                mat, Color.Lerp(new Color(0.22f, 0.88f, 0.42f, 1f), crownTint, 0.48f), mpb);
         }
 
-        private void CreateBoardBlock(
+        private void SpawnCornerBalloon(Vector3 pos, Color balloonCol, float phase, Material mat, MaterialPropertyBlock mpb)
+        {
+            GameObject balloon = CreateBoardBlock(
+                "ToyBalloon", PrimitiveType.Sphere,
+                pos,
+                new Vector3(0.46f, 0.54f, 0.46f),
+                mat, balloonCol, mpb);
+            _animatedProps.Add((balloon.transform, pos, phase, false));
+        }
+
+        private void SpawnFluffyCloud(Vector3 pos, float phase, Material mat, MaterialPropertyBlock mpb)
+        {
+            var cloudRoot = new GameObject("FluffyCloud");
+            cloudRoot.transform.SetParent(_boardRoot, false);
+            cloudRoot.transform.position = pos;
+            _boardObjects.Add(cloudRoot);
+
+            Color cloudCol = new Color(0.98f, 0.99f, 1.00f, 1f);
+            CreateChildBlock(cloudRoot.transform, PrimitiveType.Sphere, new Vector3(0f, 0f, 0f), new Vector3(1.1f, 0.75f, 0.85f), mat, cloudCol, mpb);
+            CreateChildBlock(cloudRoot.transform, PrimitiveType.Sphere, new Vector3(-0.55f, -0.1f, 0f), new Vector3(0.75f, 0.55f, 0.65f), mat, cloudCol, mpb);
+            CreateChildBlock(cloudRoot.transform, PrimitiveType.Sphere, new Vector3(0.55f, -0.1f, 0f), new Vector3(0.75f, 0.55f, 0.65f), mat, cloudCol, mpb);
+
+            _animatedProps.Add((cloudRoot.transform, pos, phase, true));
+        }
+
+        private static void CreateChildBlock(
+            Transform parent,
+            PrimitiveType primitive,
+            Vector3 localPos,
+            Vector3 scale,
+            Material mat,
+            Color color,
+            MaterialPropertyBlock mpb)
+        {
+            GameObject go = GameObject.CreatePrimitive(primitive);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localScale = scale;
+            Collider col = go.GetComponent<Collider>();
+            if (col != null) Destroy(col);
+            Renderer r = go.GetComponent<Renderer>();
+            if (r != null)
+            {
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                VehicleSkin.ApplyColor(r, color, mpb);
+            }
+        }
+
+        private GameObject CreateBoardBlock(
             string blockName,
             PrimitiveType primitive,
             Vector3 pos,
@@ -265,6 +383,7 @@ namespace JamOut.Vehicles
                 VehicleSkin.ApplyColor(r, color, mpb);
             }
             _boardObjects.Add(go);
+            return go;
         }
 
         private ParticleSystem CreateDustParticleSystem()
@@ -274,11 +393,11 @@ namespace JamOut.Vehicles
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
-            main.duration = 0.45f;
+            main.duration = 0.48f;
             main.loop = false;
-            main.startLifetime = 0.40f;
-            main.startSpeed = 2.6f;
-            main.startSize = 0.36f;
+            main.startLifetime = 0.42f;
+            main.startSpeed = 2.9f;
+            main.startSize = 0.38f;
             main.startColor = new ParticleSystem.MinMaxGradient(
                 new Color(1.00f, 0.94f, 0.55f, 0.95f),
                 new Color(0.72f, 0.96f, 1.00f, 0.90f));
@@ -286,11 +405,11 @@ namespace JamOut.Vehicles
 
             var emission = ps.emission;
             emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 12) });
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 16) });
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Sphere;
-            shape.radius = 0.25f;
+            shape.radius = 0.28f;
 
             var rend = go.GetComponent<ParticleSystemRenderer>();
             rend.sharedMaterial = VehicleSkin.GetSharedParticleMaterial();
@@ -304,34 +423,35 @@ namespace JamOut.Vehicles
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
-            main.duration = 1.4f;
+            main.duration = 1.6f;
             main.loop = false;
-            main.startLifetime = 1.6f;
-            main.startSpeed = 7.2f;
-            main.startSize = 0.26f;
-            main.gravityModifier = 1.3f;
+            main.startLifetime = 1.8f;
+            main.startSpeed = 7.6f;
+            main.startSize = 0.30f;
+            main.gravityModifier = 1.25f;
             main.playOnAwake = false;
 
             var rainbow = new Gradient();
             rainbow.SetKeys(
                 new[]
                 {
-                    new GradientColorKey(new Color(1f, 0.25f, 0.40f), 0.0f),
-                    new GradientColorKey(new Color(1f, 0.85f, 0.12f), 0.33f),
-                    new GradientColorKey(new Color(0.18f, 0.90f, 0.48f), 0.66f),
-                    new GradientColorKey(new Color(0.18f, 0.72f, 1.00f), 1.0f),
+                    new GradientColorKey(new Color(1f, 0.24f, 0.38f), 0.0f),
+                    new GradientColorKey(new Color(1f, 0.85f, 0.12f), 0.28f),
+                    new GradientColorKey(new Color(0.18f, 0.90f, 0.48f), 0.56f),
+                    new GradientColorKey(new Color(0.18f, 0.72f, 1.00f), 0.80f),
+                    new GradientColorKey(new Color(0.72f, 0.34f, 1.00f), 1.0f),
                 },
                 new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
             main.startColor = new ParticleSystem.MinMaxGradient(rainbow);
 
             var emission = ps.emission;
             emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 65) });
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 80) });
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 50f;
-            shape.radius = 0.65f;
+            shape.angle = 55f;
+            shape.radius = 0.70f;
 
             var rend = go.GetComponent<ParticleSystemRenderer>();
             rend.sharedMaterial = VehicleSkin.GetSharedParticleMaterial();

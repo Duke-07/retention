@@ -17,6 +17,8 @@ namespace JamOut.Editor
         public static void ApplyAll()
         {
             ApplyProjectSettings();
+            OptimizeArtImports();
+            ApplyAppIcons();
             OptimizeAudioImports();
             EnsureSharedMaterials();
             AdConfig adConfig = EnsureExampleAdConfig();
@@ -25,7 +27,7 @@ namespace JamOut.Editor
             AssignBuildSettings();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[JamOutProjectSetup] Applied G4 settings and generated Boot & Game scenes.");
+            Debug.Log("[JamOutProjectSetup] Applied G4 settings, icons/art, audio imports, and generated Boot & Game scenes.");
         }
 
         private static void ApplyProjectSettings()
@@ -39,6 +41,7 @@ namespace JamOut.Editor
             PlayerSettings.productName = Constants.GameTitle;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, Constants.PackageName);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, Constants.PackageName);
+            PlayerSettings.SplashScreen.backgroundColor = new Color(0.09f, 0.08f, 0.27f, 1f);
 
             // G4: Portrait only
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
@@ -47,10 +50,10 @@ namespace JamOut.Editor
             PlayerSettings.allowedAutorotateToLandscapeLeft = false;
             PlayerSettings.allowedAutorotateToLandscapeRight = false;
 
-            // G4 & Optimal APK Size: Android IL2CPP, ARM64, Min API 24, Target API 35, High Stripping
+            // G4 & Optimal APK Size: Android IL2CPP, ARM64, High Stripping
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
-            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.Android.targetSdkVersion = (AndroidSdkVersions)36;
             PlayerSettings.SetManagedStrippingLevel(NamedBuildTarget.Android, ManagedStrippingLevel.High);
             PlayerSettings.stripEngineCode = true;
@@ -65,29 +68,88 @@ namespace JamOut.Editor
             }
         }
 
+        private static void OptimizeArtImports()
+        {
+            ConfigureTexture("Assets/_Game/Art/JamOut_Icon.png", TextureImporterType.Default, 512, 75, false);
+            ConfigureTexture("Assets/_Game/Resources/Art/ZoomifyStudios_Logo.png", TextureImporterType.Sprite, 512, 75, true);
+            ConfigureTexture("Assets/_Game/Resources/Art/JamOut_Logo.png", TextureImporterType.Sprite, 512, 75, true);
+            AssetDatabase.ImportAsset("Assets/_Game/Art/JamOut_Icon.png", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/_Game/Resources/Art/ZoomifyStudios_Logo.png", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/_Game/Resources/Art/JamOut_Logo.png", ImportAssetOptions.ForceUpdate);
+        }
+
+        private static void ConfigureTexture(string assetPath, TextureImporterType type, int maxSize, int crunchQuality, bool isSprite)
+        {
+            var importer = AssetImporter.GetAtPath(assetPath) as TextureImporter;
+            if (importer == null) return;
+            importer.textureType = type;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.maxTextureSize = maxSize;
+            importer.crunchedCompression = true;
+            importer.compressionQuality = crunchQuality;
+            importer.textureCompression = TextureImporterCompression.Compressed;
+            if (isSprite)
+            {
+                importer.spritePixelsPerUnit = 100f;
+            }
+            importer.SaveAndReimport();
+        }
+
+        private static void ApplyAppIcons()
+        {
+            Texture2D iconTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/JamOut_Icon.png");
+            if (iconTex == null) return;
+
+            SetIconsForTarget(NamedBuildTarget.Unknown, IconKind.Application, iconTex);
+            SetIconsForTarget(NamedBuildTarget.Android, IconKind.Any, iconTex);
+        }
+
+        private static void SetIconsForTarget(NamedBuildTarget target, IconKind kind, Texture2D iconTex)
+        {
+            int[] sizes = PlayerSettings.GetIconSizes(target, kind);
+            if (sizes == null || sizes.Length == 0) return;
+            Texture2D[] icons = new Texture2D[sizes.Length];
+            for (int i = 0; i < icons.Length; i++)
+            {
+                icons[i] = iconTex;
+            }
+            PlayerSettings.SetIcons(target, icons, kind);
+        }
+
         private static void OptimizeAudioImports()
         {
-            string[] audioFiles =
+            string[] sfxFiles =
             {
                 "Assets/_Game/Audio/tap.wav",
                 "Assets/_Game/Audio/exit.wav",
                 "Assets/_Game/Audio/bump.wav",
                 "Assets/_Game/Audio/win.wav",
                 "Assets/_Game/Audio/lose.wav",
-                "Assets/_Game/Audio/button.wav"
+                "Assets/_Game/Audio/button.wav",
+                "Assets/_Game/Audio/startup.wav",
+                "Assets/_Game/Audio/combo.wav",
+                "Assets/_Game/Audio/coin.wav",
+                "Assets/_Game/Audio/undo.wav",
             };
-            foreach (string path in audioFiles)
+            foreach (string path in sfxFiles)
             {
-                var importer = AssetImporter.GetAtPath(path) as AudioImporter;
-                if (importer == null) continue;
-                AudioImporterSampleSettings settings = importer.defaultSampleSettings;
-                settings.loadType = AudioClipLoadType.DecompressOnLoad;
-                settings.compressionFormat = AudioCompressionFormat.Vorbis;
-                settings.quality = 0.6f;
-                importer.defaultSampleSettings = settings;
-                importer.forceToMono = true;
-                importer.SaveAndReimport();
+                ConfigureAudioClip(path, AudioClipLoadType.DecompressOnLoad, 0.58f);
             }
+            ConfigureAudioClip("Assets/_Game/Audio/bgm.wav", AudioClipLoadType.CompressedInMemory, 0.45f);
+        }
+
+        private static void ConfigureAudioClip(string path, AudioClipLoadType loadType, float quality)
+        {
+            var importer = AssetImporter.GetAtPath(path) as AudioImporter;
+            if (importer == null) return;
+            AudioImporterSampleSettings settings = importer.defaultSampleSettings;
+            settings.loadType = loadType;
+            settings.compressionFormat = AudioCompressionFormat.Vorbis;
+            settings.quality = quality;
+            importer.defaultSampleSettings = settings;
+            importer.forceToMono = true;
+            importer.SaveAndReimport();
         }
 
         private static void EnsureSharedMaterials()
@@ -163,8 +225,15 @@ namespace JamOut.Editor
             EnsureDir("Assets/_Game/Scenes");
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
+            var camGo = new GameObject("BootCamera");
+            camGo.tag = "MainCamera";
+            Camera cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.09f, 0.08f, 0.27f, 1f);
+            cam.orthographic = true;
+            camGo.AddComponent<AudioListener>();
+
             var bootGo = new GameObject("BootController");
-            bootGo.AddComponent<AudioListener>();
             BootController controller = bootGo.AddComponent<BootController>();
             AssignBootReferences(controller, adConfig);
 
@@ -230,14 +299,21 @@ namespace JamOut.Editor
             SetClip(so, "winClip", "Assets/_Game/Audio/win.wav");
             SetClip(so, "loseClip", "Assets/_Game/Audio/lose.wav");
             SetClip(so, "buttonClip", "Assets/_Game/Audio/button.wav");
+            SetClip(so, "startupClip", "Assets/_Game/Audio/startup.wav");
+            SetClip(so, "comboClip", "Assets/_Game/Audio/combo.wav");
+            SetClip(so, "coinClip", "Assets/_Game/Audio/coin.wav");
+            SetClip(so, "undoClip", "Assets/_Game/Audio/undo.wav");
+            SetClip(so, "bgmClip", "Assets/_Game/Audio/bgm.wav");
         }
 
         private static void SetClip(SerializedObject so, string propName, string assetPath)
         {
+            SerializedProperty prop = so.FindProperty(propName);
+            if (prop == null) return;
             AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
             if (clip != null)
             {
-                so.FindProperty(propName).objectReferenceValue = clip;
+                prop.objectReferenceValue = clip;
             }
         }
 

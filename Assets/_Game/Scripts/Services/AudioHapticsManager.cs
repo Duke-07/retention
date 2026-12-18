@@ -4,7 +4,7 @@ namespace JamOut.Services
 {
     public sealed class AudioHapticsManager : MonoBehaviour
     {
-        [Header("6 Core SFX (G9)")]
+        [Header("Core Gameplay SFX (G9)")]
         [SerializeField] private AudioClip tapClip;
         [SerializeField] private AudioClip exitClip;
         [SerializeField] private AudioClip bumpClip;
@@ -12,12 +12,22 @@ namespace JamOut.Services
         [SerializeField] private AudioClip loseClip;
         [SerializeField] private AudioClip buttonClip;
 
+        [Header("Studio & Arcade Fun Audio")]
+        [SerializeField] private AudioClip startupClip;
+        [SerializeField] private AudioClip comboClip;
+        [SerializeField] private AudioClip coinClip;
+        [SerializeField] private AudioClip undoClip;
+        [SerializeField] private AudioClip bgmClip;
+
         private AudioSource _sfxSource;
+        private AudioSource _chimeSource;
+        private AudioSource _bgmSource;
         private SaveManager _save;
 
         public void Initialize(SaveManager save)
         {
             _save = save;
+
             if (_sfxSource == null)
             {
                 _sfxSource = gameObject.GetComponent<AudioSource>();
@@ -25,9 +35,30 @@ namespace JamOut.Services
                 {
                     _sfxSource = gameObject.AddComponent<AudioSource>();
                 }
-                _sfxSource.playOnAwake = false;
-                _sfxSource.spatialBlend = 0f;
+                ConfigureOneShotSource(_sfxSource);
             }
+
+            if (_chimeSource == null)
+            {
+                _chimeSource = gameObject.AddComponent<AudioSource>();
+                ConfigureOneShotSource(_chimeSource);
+            }
+
+            if (_bgmSource == null)
+            {
+                _bgmSource = gameObject.AddComponent<AudioSource>();
+                _bgmSource.playOnAwake = false;
+                _bgmSource.spatialBlend = 0f;
+                _bgmSource.loop = true;
+                _bgmSource.volume = 0.16f;
+            }
+        }
+
+        private static void ConfigureOneShotSource(AudioSource src)
+        {
+            src.playOnAwake = false;
+            src.spatialBlend = 0f;
+            src.loop = false;
         }
 
         public void SetClips(AudioClip tap, AudioClip exit, AudioClip bump, AudioClip win, AudioClip lose, AudioClip button)
@@ -40,53 +71,118 @@ namespace JamOut.Services
             buttonClip = button;
         }
 
+        public void SetExtraClips(AudioClip startup, AudioClip combo, AudioClip coin, AudioClip undo, AudioClip bgm)
+        {
+            if (startup != null) startupClip = startup;
+            if (combo != null) comboClip = combo;
+            if (coin != null) coinClip = coin;
+            if (undo != null) undoClip = undo;
+            if (bgm != null)
+            {
+                bgmClip = bgm;
+                if (_bgmSource != null)
+                {
+                    _bgmSource.clip = bgmClip;
+                }
+            }
+        }
+
         private bool SoundEnabled => _save == null || _save.Data.soundEnabled;
         private bool HapticsEnabled => _save == null || _save.Data.hapticsEnabled;
 
+        public void PlayStartup()
+        {
+            PlayOnSource(_chimeSource, startupClip, 1.0f, 0.90f);
+        }
+
         public void PlayTap()
         {
-            PlayClip(tapClip, 1.0f, 0.85f);
+            PlayOnSource(_sfxSource, tapClip, Random.Range(0.96f, 1.05f), 0.85f);
             TriggerLightHaptic();
         }
 
         public void PlayExit(int comboCount)
         {
             float pitch = 1.0f + Mathf.Clamp(comboCount - 1, 0, 8) * 0.08f;
-            PlayClip(exitClip, pitch, 0.9f);
+            PlayOnSource(_sfxSource, exitClip, pitch, 0.88f);
+        }
+
+        public void PlayCombo(int comboCount)
+        {
+            if (comboCount < 2) return;
+            float pitch = 1.0f + Mathf.Clamp(comboCount - 2, 0, 6) * 0.06f;
+            PlayOnSource(_chimeSource, comboClip, pitch, 0.72f);
         }
 
         public void PlayBump()
         {
-            PlayClip(bumpClip, 1.0f, 0.95f);
+            PlayOnSource(_sfxSource, bumpClip, 1.0f, 0.92f);
             TriggerStrongHaptic();
+        }
+
+        public void PlayCoin()
+        {
+            PlayOnSource(_chimeSource, coinClip, 1.0f, 0.85f);
+        }
+
+        public void PlayUndo()
+        {
+            PlayOnSource(_chimeSource, undoClip, 1.0f, 0.88f);
         }
 
         public void PlayWin()
         {
-            PlayClip(winClip, 1.0f, 0.95f);
+            PlayOnSource(_chimeSource, winClip, 1.0f, 0.95f);
             TriggerLightHaptic();
         }
 
         public void PlayLose()
         {
-            PlayClip(loseClip, 1.0f, 0.9f);
+            PlayOnSource(_chimeSource, loseClip, 1.0f, 0.88f);
             TriggerStrongHaptic();
         }
 
         public void PlayButton()
         {
-            PlayClip(buttonClip, 1.0f, 0.8f);
+            PlayOnSource(_sfxSource, buttonClip, Random.Range(0.98f, 1.04f), 0.80f);
             TriggerLightHaptic();
         }
 
-        private void PlayClip(AudioClip clip, float pitch, float volume)
+        public void StartBgm()
         {
-            if (!SoundEnabled || clip == null || _sfxSource == null)
+            if (_bgmSource == null || bgmClip == null) return;
+            if (_bgmSource.clip != bgmClip)
+            {
+                _bgmSource.clip = bgmClip;
+            }
+            RefreshSoundState();
+        }
+
+        public void RefreshSoundState()
+        {
+            if (_bgmSource == null || bgmClip == null) return;
+            if (SoundEnabled)
+            {
+                if (!_bgmSource.isPlaying)
+                {
+                    _bgmSource.clip = bgmClip;
+                    _bgmSource.Play();
+                }
+            }
+            else if (_bgmSource.isPlaying)
+            {
+                _bgmSource.Pause();
+            }
+        }
+
+        private void PlayOnSource(AudioSource src, AudioClip clip, float pitch, float volume)
+        {
+            if (!SoundEnabled || clip == null || src == null)
             {
                 return;
             }
-            _sfxSource.pitch = pitch;
-            _sfxSource.PlayOneShot(clip, volume);
+            src.pitch = pitch;
+            src.PlayOneShot(clip, volume);
         }
 
         public void TriggerLightHaptic()

@@ -31,11 +31,38 @@ namespace JamOut.UI
             _cam = cam;
             if (_levelText != null) return;
 
+            // Top rainbow accent stripe
+            UiBuilderHelper.CreateRainbowBar(
+                canvasRoot, "HudRainbowBar",
+                new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(0f, -12f), Vector2.zero);
+
+            // Compact colorful game logo badge centered at top
+            Sprite jamLogo = Resources.Load<Sprite>("Art/JamOut_Logo");
+            if (jamLogo != null)
+            {
+                UiBuilderHelper.CreateSpriteImage(
+                    canvasRoot, "HudGameLogo", jamLogo,
+                    new Vector2(0.32f, 1f), new Vector2(0.68f, 1f),
+                    new Vector2(0f, -92f), new Vector2(0f, -16f));
+            }
+            else
+            {
+                RectTransform logoPill = UiBuilderHelper.CreateBorderedCard(
+                    canvasRoot, "HudGameLogo", Color.white, new Color(1.00f, 0.56f, 0.12f, 0.96f),
+                    new Vector2(0.32f, 1f), new Vector2(0.68f, 1f), 4f);
+                logoPill.offsetMin = new Vector2(0f, -84f);
+                logoPill.offsetMax = new Vector2(0f, -18f);
+                UiBuilderHelper.CreateText(
+                    logoPill, "Title", "JAM OUT!", 28, Color.white,
+                    TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            }
+
             // Top bar container
             RectTransform topBar = UiBuilderHelper.CreatePanel(
                 canvasRoot, "TopHUD", new Color(0f, 0f, 0f, 0f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(20f, -150f), new Vector2(-20f, -20f));
+                new Vector2(20f, -210f), new Vector2(-20f, -94f));
             topBar.GetComponent<Image>().raycastTarget = false;
 
             // Lives top-left (bright coral-pink pill)
@@ -59,7 +86,7 @@ namespace JamOut.UI
                 canvasRoot, "PlayerNameBtn", "Driver ✎", new Color(0.56f, 0.28f, 0.94f, 0.95f),
                 Color.white, 22,
                 new Vector2(0.30f, 1f), new Vector2(0.70f, 1f),
-                new Vector2(0f, -198f), new Vector2(0f, -156f),
+                new Vector2(0f, -258f), new Vector2(0f, -216f),
                 () => OnNameClicked?.Invoke());
             _playerNameText = nameBtn.GetComponentInChildren<Text>();
 

@@ -65,13 +65,18 @@ namespace JamOut.Tests
                 yield return null;
             }
 
-            float timeout = 5f;
+            // Confirm Zoomify Studios splash branding appears on boot screen
+            GameObject studioTitleGo = GameObject.Find("ZoomifyStudiosTitle");
+            Assert.IsNotNull(studioTitleGo, "Boot splash must show ZoomifyStudiosTitle.");
+            Assert.AreEqual(Constants.StudioNameUpper, studioTitleGo.GetComponent<Text>().text);
+
+            float timeout = 6f;
             while (SceneManager.GetActiveScene().name != Constants.GameSceneName && timeout > 0f)
             {
                 timeout -= Time.unscaledDeltaTime;
                 yield return null;
             }
-            Assert.AreEqual(Constants.GameSceneName, SceneManager.GetActiveScene().name, "Boot scene must load Game scene directly without login.");
+            Assert.AreEqual(Constants.GameSceneName, SceneManager.GetActiveScene().name, "Boot scene must transition from Zoomify Studios splash to Game scene without login.");
             yield return null;
         }
 
@@ -105,6 +110,10 @@ namespace JamOut.Tests
             Material bodyMat = VehicleSkin.GetSharedBodyMaterial();
             Assert.IsNotNull(bodyMat);
             Assert.AreNotEqual("Hidden/InternalErrorShader", bodyMat.shader.name);
+
+            Assert.IsNotNull(Resources.Load<Sprite>("Art/ZoomifyStudios_Logo"), "ZoomifyStudios_Logo sprite must load.");
+            Assert.IsNotNull(Resources.Load<Sprite>("Art/JamOut_Logo"), "JamOut_Logo sprite must load.");
+            Assert.IsNotNull(GameObject.Find("HudGameLogo"), "HUD colorful logo must exist.");
 
             GameObject hand = GameObject.Find("OnboardingHand");
             Assert.IsNotNull(hand);

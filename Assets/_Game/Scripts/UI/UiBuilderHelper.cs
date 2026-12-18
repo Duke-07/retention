@@ -41,6 +41,42 @@ namespace JamOut.UI
             return frame;
         }
 
+        public static RectTransform CreateRainbowBar(Transform parent, string name, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            RectTransform bar = CreatePanel(parent, name, new Color(0f, 0f, 0f, 0f), anchorMin, anchorMax, offsetMin, offsetMax);
+            Image barImg = bar.GetComponent<Image>();
+            barImg.raycastTarget = false;
+
+            Color[] stripeColors = JamOut.Core.Constants.RainbowAccentColors;
+            float slice = 1f / stripeColors.Length;
+            for (int i = 0; i < stripeColors.Length; i++)
+            {
+                RectTransform seg = CreatePanel(
+                    bar, $"Stripe_{i}", stripeColors[i],
+                    new Vector2(i * slice, 0f), new Vector2((i + 1) * slice, 1f),
+                    Vector2.zero, Vector2.zero);
+                seg.GetComponent<Image>().raycastTarget = false;
+            }
+            return bar;
+        }
+
+        public static RectTransform CreateSpriteImage(Transform parent, string name, Sprite sprite, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = offsetMin;
+            rt.offsetMax = offsetMax;
+
+            Image img = go.GetComponent<Image>();
+            img.sprite = sprite;
+            img.preserveAspect = true;
+            img.raycastTarget = false;
+            return rt;
+        }
+
         public static Text CreateText(Transform parent, string name, string content, int fontSize, Color color, TextAnchor alignment, Vector2 anchorMin, Vector2 anchorMax, Vector2 offsetMin, Vector2 offsetMax, bool addOutline = true)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));

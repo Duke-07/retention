@@ -27,6 +27,11 @@ namespace JamOut.Core
         [SerializeField] private AudioClip winClip = null;
         [SerializeField] private AudioClip loseClip = null;
         [SerializeField] private AudioClip buttonClip = null;
+        [SerializeField] private AudioClip startupClip = null;
+        [SerializeField] private AudioClip comboClip = null;
+        [SerializeField] private AudioClip coinClip = null;
+        [SerializeField] private AudioClip undoClip = null;
+        [SerializeField] private AudioClip bgmClip = null;
 
         private SaveManager _save;
         private RemoteConfigManager _remoteConfig;
@@ -68,7 +73,10 @@ namespace JamOut.Core
             Application.targetFrameRate = 60;
             Screen.orientation = ScreenOrientation.Portrait;
 
-            BootController.EnsureServicesInitialized(null, tapClip, exitClip, bumpClip, winClip, loseClip, buttonClip);
+            BootController.EnsureServicesInitialized(
+                null,
+                tapClip, exitClip, bumpClip, winClip, loseClip, buttonClip,
+                startupClip, comboClip, coinClip, undoClip, bgmClip);
             _save = ServiceLocator.Get<SaveManager>();
             _remoteConfig = ServiceLocator.Get<RemoteConfigManager>();
             _analytics = ServiceLocator.Get<AnalyticsManager>();
@@ -274,6 +282,7 @@ namespace JamOut.Core
             UpdateOnboardingHint();
 
             _state = GameState.Playing;
+            _audio?.StartBgm();
             _analytics.LogLevelStart(_currentLevel.id, _skins.UseIndianTrafficTheme ? "street_a" : "classic_b");
         }
 
@@ -322,6 +331,7 @@ namespace JamOut.Core
                 _audio.PlayExit(_combo);
                 if (_combo >= 2)
                 {
+                    _audio.PlayCombo(_combo);
                     _hud.ShowCombo(_combo);
                 }
 
@@ -329,10 +339,11 @@ namespace JamOut.Core
                 _save.SaveMidLevelProgress(_currentLevel.id, _lives, _removedIds);
 
                 _activeExitingCount++;
+                Color dustColor = vehicle.BodyColor;
                 vehicle.PlayExit(
                     exitSteps,
                     spawner.CellSize,
-                    () => spawner.SpawnExitDust(vehicle.HomeWorldPosition),
+                    () => spawner.SpawnExitDust(vehicle.HomeWorldPosition, dustColor),
                     v =>
                     {
                         spawner.ReturnVehicle(v);
@@ -389,6 +400,7 @@ namespace JamOut.Core
 
             _coins.AddCoins(baseCoins);
             _audio.PlayWin();
+            _audio.PlayCoin();
             spawner.PlayWinConfetti(_currentLevel.width, _currentLevel.height);
 
             float duration = Time.realtimeSinceStartup - _levelStartTime;
@@ -429,6 +441,7 @@ namespace JamOut.Core
 
             _grid.AddVehicle(last);
             _removedIds.Remove(last.Id);
+            _audio.PlayUndo();
             _save.SaveMidLevelProgress(_currentLevel.id, _lives, _removedIds);
             RefreshCurrentLevelVisuals();
         }
@@ -482,6 +495,7 @@ namespace JamOut.Core
             _ads.ShowRewarded("double_coins", () =>
             {
                 _coins.AddCoins(_lastLevelCoinsEarned);
+                _audio.PlayCoin();
                 _winPopup.MarkDoubled(_lastLevelCoinsEarned * 2);
             });
         }

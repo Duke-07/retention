@@ -32,6 +32,18 @@ namespace JamOut.UI
                 card, "HeaderBanner", new Color(0.24f, 0.60f, 1.00f, 1f),
                 new Vector2(0.02f, 0.76f), new Vector2(0.98f, 0.97f), Vector2.zero, Vector2.zero);
 
+            UiBuilderHelper.CreateRainbowBar(
+                card, "RainbowTop",
+                new Vector2(0.02f, 0.945f), new Vector2(0.98f, 0.975f), Vector2.zero, Vector2.zero);
+
+            Sprite jamLogo = Resources.Load<Sprite>("Art/JamOut_Logo");
+            if (jamLogo != null)
+            {
+                UiBuilderHelper.CreateSpriteImage(
+                    card, "WinLogoBadge", jamLogo,
+                    new Vector2(0.32f, 0.97f), new Vector2(0.68f, 1.18f), Vector2.zero, Vector2.zero);
+            }
+
             _titleText = UiBuilderHelper.CreateText(
                 card, "Title", "CLEARED!", 44, Color.white,
                 TextAnchor.MiddleCenter,

@@ -28,6 +28,10 @@ namespace JamOut.UI
                 card, "HeaderBanner", new Color(0.98f, 0.26f, 0.42f, 1f),
                 new Vector2(0.02f, 0.68f), new Vector2(0.98f, 0.97f), Vector2.zero, Vector2.zero);
 
+            UiBuilderHelper.CreateRainbowBar(
+                card, "RainbowTop",
+                new Vector2(0.02f, 0.945f), new Vector2(0.98f, 0.975f), Vector2.zero, Vector2.zero);
+
             UiBuilderHelper.CreateText(
                 card, "Title", "OOPS! TRY AGAIN!", 40, Color.white,
                 TextAnchor.MiddleCenter,

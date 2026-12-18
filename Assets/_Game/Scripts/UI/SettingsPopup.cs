@@ -39,12 +39,16 @@ namespace JamOut.UI
 
             RectTransform card = UiBuilderHelper.CreateBorderedCard(
                 _root, "Card", new Color(0.32f, 0.88f, 1.00f, 1f), new Color(0.18f, 0.36f, 0.84f, 1f),
-                new Vector2(0.08f, 0.16f), new Vector2(0.92f, 0.84f), 8f);
+                new Vector2(0.08f, 0.14f), new Vector2(0.92f, 0.86f), 8f);
+
+            UiBuilderHelper.CreateRainbowBar(
+                card, "RainbowTop",
+                new Vector2(0.015f, 0.975f), new Vector2(0.985f, 0.990f), Vector2.zero, Vector2.zero);
 
             UiBuilderHelper.CreateText(
                 card, "Title", "PLAYER & SETTINGS", 36, Color.white,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.08f, 0.88f), new Vector2(0.92f, 0.97f), Vector2.zero, Vector2.zero);
+                new Vector2(0.08f, 0.89f), new Vector2(0.92f, 0.97f), Vector2.zero, Vector2.zero);
 
             _nameInput = UiBuilderHelper.CreateInputField(
                 card, "PlayerNameInput", "Enter your name...", 26, Constants.MaxPlayerNameLength,
@@ -68,6 +72,7 @@ namespace JamOut.UI
                 {
                     _save.Data.soundEnabled = !_save.Data.soundEnabled;
                     _save.Save();
+                    _audio?.RefreshSoundState();
                     _audio?.PlayButton();
                     RefreshLabels();
                 });
@@ -128,7 +133,7 @@ namespace JamOut.UI
 
             UiBuilderHelper.CreateButton(
                 card, "CloseBtn", "DONE ✓", new Color(0.16f, 0.84f, 0.44f, 1f), Color.white, 28,
-                new Vector2(0.20f, 0.02f), new Vector2(0.80f, 0.10f), Vector2.zero, Vector2.zero,
+                new Vector2(0.20f, 0.045f), new Vector2(0.80f, 0.115f), Vector2.zero, Vector2.zero,
                 () =>
                 {
                     SaveNameFromInput(false);
@@ -136,6 +141,11 @@ namespace JamOut.UI
                     Hide();
                     OnCloseClicked?.Invoke();
                 });
+
+            UiBuilderHelper.CreateText(
+                card, "StudioCreditFooter", Constants.StudioCreditFooter, 18, new Color(1.00f, 0.90f, 0.45f, 1f),
+                TextAnchor.MiddleCenter,
+                new Vector2(0.08f, 0.008f), new Vector2(0.92f, 0.042f), Vector2.zero, Vector2.zero, false);
 
             _root.gameObject.SetActive(false);
         }
