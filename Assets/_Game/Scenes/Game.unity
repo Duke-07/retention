@@ -119,7 +119,7 @@ NavMeshSettings:
     debug:
       m_Flags: 0
   m_NavMeshData: {fileID: 0}
---- !u!1 &622123734
+--- !u!1 &776247278
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -127,34 +127,43 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 622123736}
-  - component: {fileID: 622123735}
+  - component: {fileID: 776247280}
+  - component: {fileID: 776247279}
   m_Layer: 0
-  m_Name: TapInput
+  m_Name: GameManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &622123735
+--- !u!114 &776247279
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 622123734}
+  m_GameObject: {fileID: 776247278}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d76db27157632a442b09b540dcce3c2e, type: 3}
+  m_Script: {fileID: 11500000, guid: 439300c4cc0695a4ca66cd07eca42813, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: JamOut.Runtime::JamOut.Input.TapInput
---- !u!4 &622123736
+  m_EditorClassIdentifier: JamOut.Runtime::JamOut.Core.GameManager
+  mainCamera: {fileID: 1888261908}
+  spawner: {fileID: 1579340873}
+  tapInput: {fileID: 1922652632}
+  tapClip: {fileID: 8300000, guid: 97907036e9ddd994088aedd9afb3480f, type: 3}
+  exitClip: {fileID: 8300000, guid: 62e04d70b14c6f448921db7e9586fe98, type: 3}
+  bumpClip: {fileID: 8300000, guid: bce22274e97155247afc3dc5acf81855, type: 3}
+  winClip: {fileID: 8300000, guid: b2f83216d3520634bb18e7b8f5790ba6, type: 3}
+  loseClip: {fileID: 8300000, guid: a6ad481773572ae4383bd90f6f0ab1f9, type: 3}
+  buttonClip: {fileID: 8300000, guid: 8d3c2e92c4083bb48a729e859e1b61d4, type: 3}
+--- !u!4 &776247280
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 622123734}
+  m_GameObject: {fileID: 776247278}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -163,7 +172,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1533220284
+--- !u!1 &1579340872
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -171,9 +180,54 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1533220287}
-  - component: {fileID: 1533220285}
-  - component: {fileID: 1533220286}
+  - component: {fileID: 1579340874}
+  - component: {fileID: 1579340873}
+  m_Layer: 0
+  m_Name: VehicleSpawner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1579340873
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1579340872}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 190def939328dbe498a39f536a34cf3c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: JamOut.Runtime::JamOut.Vehicles.VehicleSpawner
+  cellSize: 1.15
+--- !u!4 &1579340874
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1579340872}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1888261907
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1888261910}
+  - component: {fileID: 1888261908}
+  - component: {fileID: 1888261909}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -181,17 +235,17 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!20 &1533220285
+--- !u!20 &1888261908
 Camera:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1533220284}
+  m_GameObject: {fileID: 1888261907}
   m_Enabled: 1
   serializedVersion: 2
   m_ClearFlags: 2
-  m_BackGroundColor: {r: 0.92, g: 0.94, b: 0.97, a: 1}
+  m_BackGroundColor: {r: 0.32, g: 0.78, b: 0.99, a: 1}
   m_projectionMatrixMode: 1
   m_GateFitMode: 2
   m_FOVAxisMode: 0
@@ -232,21 +286,21 @@ Camera:
   m_OcclusionCulling: 1
   m_StereoConvergence: 10
   m_StereoSeparation: 0.022
---- !u!81 &1533220286
+--- !u!81 &1888261909
 AudioListener:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1533220284}
+  m_GameObject: {fileID: 1888261907}
   m_Enabled: 1
---- !u!4 &1533220287
+--- !u!4 &1888261910
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1533220284}
+  m_GameObject: {fileID: 1888261907}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -255,7 +309,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1691011953
+--- !u!1 &1922652631
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -263,43 +317,34 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1691011955}
-  - component: {fileID: 1691011954}
+  - component: {fileID: 1922652633}
+  - component: {fileID: 1922652632}
   m_Layer: 0
-  m_Name: GameManager
+  m_Name: TapInput
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1691011954
+--- !u!114 &1922652632
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1691011953}
+  m_GameObject: {fileID: 1922652631}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 439300c4cc0695a4ca66cd07eca42813, type: 3}
+  m_Script: {fileID: 11500000, guid: d76db27157632a442b09b540dcce3c2e, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: JamOut.Runtime::JamOut.Core.GameManager
-  mainCamera: {fileID: 1533220285}
-  spawner: {fileID: 2104925015}
-  tapInput: {fileID: 622123735}
-  tapClip: {fileID: 8300000, guid: 97907036e9ddd994088aedd9afb3480f, type: 3}
-  exitClip: {fileID: 8300000, guid: 62e04d70b14c6f448921db7e9586fe98, type: 3}
-  bumpClip: {fileID: 8300000, guid: bce22274e97155247afc3dc5acf81855, type: 3}
-  winClip: {fileID: 8300000, guid: b2f83216d3520634bb18e7b8f5790ba6, type: 3}
-  loseClip: {fileID: 8300000, guid: a6ad481773572ae4383bd90f6f0ab1f9, type: 3}
-  buttonClip: {fileID: 8300000, guid: 8d3c2e92c4083bb48a729e859e1b61d4, type: 3}
---- !u!4 &1691011955
+  m_EditorClassIdentifier: JamOut.Runtime::JamOut.Input.TapInput
+--- !u!4 &1922652633
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1691011953}
+  m_GameObject: {fileID: 1922652631}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -308,7 +353,7 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1765857958
+--- !u!1 &2055050325
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -316,8 +361,8 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 1765857960}
-  - component: {fileID: 1765857959}
+  - component: {fileID: 2055050327}
+  - component: {fileID: 2055050326}
   m_Layer: 0
   m_Name: Directional Light
   m_TagString: Untagged
@@ -325,18 +370,18 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!108 &1765857959
+--- !u!108 &2055050326
 Light:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1765857958}
+  m_GameObject: {fileID: 2055050325}
   m_Enabled: 1
   serializedVersion: 13
   m_Type: 1
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Intensity: 1.15
+  m_Color: {r: 1, g: 0.97, b: 0.9, a: 1}
+  m_Intensity: 1.25
   m_Range: 10
   m_SpotAngle: 30
   m_InnerSpotAngle: 21.80208
@@ -390,60 +435,15 @@ Light:
   m_LightUnit: 1
   m_LuxAtDistance: 1
   m_EnableSpotReflector: 1
---- !u!4 &1765857960
+--- !u!4 &2055050327
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1765857958}
+  m_GameObject: {fileID: 2055050325}
   serializedVersion: 2
   m_LocalRotation: {x: 0.40821794, y: -0.23456973, z: 0.10938166, w: 0.8754261}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &2104925014
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 2104925016}
-  - component: {fileID: 2104925015}
-  m_Layer: 0
-  m_Name: VehicleSpawner
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &2104925015
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2104925014}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 190def939328dbe498a39f536a34cf3c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: JamOut.Runtime::JamOut.Vehicles.VehicleSpawner
-  cellSize: 1.15
---- !u!4 &2104925016
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2104925014}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -454,8 +454,8 @@ Transform:
 SceneRoots:
   m_ObjectHideFlags: 0
   m_Roots:
-  - {fileID: 1533220287}
-  - {fileID: 1765857960}
-  - {fileID: 2104925016}
-  - {fileID: 622123736}
-  - {fileID: 1691011955}
+  - {fileID: 1888261910}
+  - {fileID: 2055050327}
+  - {fileID: 1579340874}
+  - {fileID: 1922652633}
+  - {fileID: 776247280}

@@ -34,36 +34,35 @@ namespace JamOut.UI
             if (_root != null) return;
 
             _root = UiBuilderHelper.CreatePanel(
-                canvasRoot, "SettingsPopup", new Color(0f, 0f, 0f, 0.72f),
+                canvasRoot, "SettingsPopup", new Color(0.06f, 0.16f, 0.34f, 0.65f),
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            RectTransform card = UiBuilderHelper.CreatePanel(
-                _root, "Card", new Color(0.14f, 0.17f, 0.24f, 1f),
-                new Vector2(0.08f, 0.16f), new Vector2(0.92f, 0.84f), Vector2.zero, Vector2.zero);
+            RectTransform card = UiBuilderHelper.CreateBorderedCard(
+                _root, "Card", new Color(0.32f, 0.88f, 1.00f, 1f), new Color(0.18f, 0.36f, 0.84f, 1f),
+                new Vector2(0.08f, 0.16f), new Vector2(0.92f, 0.84f), 8f);
 
             UiBuilderHelper.CreateText(
                 card, "Title", "PLAYER & SETTINGS", 36, Color.white,
                 TextAnchor.MiddleCenter,
                 new Vector2(0.08f, 0.88f), new Vector2(0.92f, 0.97f), Vector2.zero, Vector2.zero);
 
-            // Local player name editor (no login required, saved on device only)
             _nameInput = UiBuilderHelper.CreateInputField(
                 card, "PlayerNameInput", "Enter your name...", 26, Constants.MaxPlayerNameLength,
-                new Color(0.22f, 0.26f, 0.35f, 1f), Color.white,
+                new Color(0.12f, 0.24f, 0.60f, 1f), Color.white,
                 new Vector2(0.10f, 0.76f), new Vector2(0.66f, 0.86f), Vector2.zero, Vector2.zero);
 
             UiBuilderHelper.CreateButton(
-                card, "SaveNameBtn", "SAVE", new Color(0.18f, 0.66f, 0.92f, 1f), Color.white, 24,
+                card, "SaveNameBtn", "SAVE", new Color(0.14f, 0.82f, 0.46f, 1f), Color.white, 24,
                 new Vector2(0.68f, 0.76f), new Vector2(0.90f, 0.86f), Vector2.zero, Vector2.zero,
                 () => SaveNameFromInput(true));
 
             _nameStatusText = UiBuilderHelper.CreateText(
                 card, "LocalSaveNote", "Saved on this phone only (no account needed)", 18,
-                new Color(0.66f, 0.76f, 0.88f, 1f), TextAnchor.MiddleCenter,
-                new Vector2(0.08f, 0.70f), new Vector2(0.92f, 0.75f), Vector2.zero, Vector2.zero);
+                new Color(0.84f, 0.96f, 1.00f, 1f), TextAnchor.MiddleCenter,
+                new Vector2(0.08f, 0.70f), new Vector2(0.92f, 0.75f), Vector2.zero, Vector2.zero, false);
 
             Button soundBtn = UiBuilderHelper.CreateButton(
-                card, "SoundBtn", "SOUND: ON", new Color(0.24f, 0.30f, 0.40f, 1f), Color.white, 26,
+                card, "SoundBtn", "SOUND: ON", new Color(0.10f, 0.66f, 0.96f, 1f), Color.white, 26,
                 new Vector2(0.10f, 0.58f), new Vector2(0.90f, 0.68f), Vector2.zero, Vector2.zero,
                 () =>
                 {
@@ -75,7 +74,7 @@ namespace JamOut.UI
             _soundBtnText = soundBtn.GetComponentInChildren<Text>();
 
             Button hapticsBtn = UiBuilderHelper.CreateButton(
-                card, "HapticsBtn", "HAPTICS: ON", new Color(0.24f, 0.30f, 0.40f, 1f), Color.white, 26,
+                card, "HapticsBtn", "HAPTICS: ON", new Color(0.56f, 0.30f, 0.94f, 1f), Color.white, 26,
                 new Vector2(0.10f, 0.46f), new Vector2(0.90f, 0.56f), Vector2.zero, Vector2.zero,
                 () =>
                 {
@@ -87,7 +86,7 @@ namespace JamOut.UI
             _hapticsBtnText = hapticsBtn.GetComponentInChildren<Text>();
 
             Button themeBtn = UiBuilderHelper.CreateButton(
-                card, "ThemeBtn", "THEME: CLASSIC", new Color(0.24f, 0.30f, 0.40f, 1f), Color.white, 26,
+                card, "ThemeBtn", "THEME: CLASSIC", new Color(0.98f, 0.32f, 0.58f, 1f), Color.white, 26,
                 new Vector2(0.10f, 0.34f), new Vector2(0.90f, 0.44f), Vector2.zero, Vector2.zero,
                 () =>
                 {
@@ -100,7 +99,7 @@ namespace JamOut.UI
             _themeBtnText = themeBtn.GetComponentInChildren<Text>();
 
             Button adsBtn = UiBuilderHelper.CreateButton(
-                card, "RemoveAdsBtn", "REMOVE ADS", new Color(0.95f, 0.62f, 0.12f, 1f), Color.white, 24,
+                card, "RemoveAdsBtn", "REMOVE ADS", new Color(1.00f, 0.62f, 0.10f, 1f), Color.white, 24,
                 new Vector2(0.10f, 0.22f), new Vector2(0.90f, 0.32f), Vector2.zero, Vector2.zero,
                 () =>
                 {
@@ -110,7 +109,7 @@ namespace JamOut.UI
             _adsBtnText = adsBtn.GetComponentInChildren<Text>();
 
             UiBuilderHelper.CreateButton(
-                card, "PrivacyBtn", "PRIVACY", new Color(0.24f, 0.30f, 0.40f, 1f), Color.white, 22,
+                card, "PrivacyBtn", "PRIVACY", new Color(0.24f, 0.46f, 0.88f, 1f), Color.white, 22,
                 new Vector2(0.10f, 0.12f), new Vector2(0.48f, 0.20f), Vector2.zero, Vector2.zero,
                 () =>
                 {
@@ -119,7 +118,7 @@ namespace JamOut.UI
                 });
 
             UiBuilderHelper.CreateButton(
-                card, "RestoreBtn", "RESTORE", new Color(0.24f, 0.30f, 0.40f, 1f), Color.white, 22,
+                card, "RestoreBtn", "RESTORE", new Color(0.24f, 0.46f, 0.88f, 1f), Color.white, 22,
                 new Vector2(0.52f, 0.12f), new Vector2(0.90f, 0.20f), Vector2.zero, Vector2.zero,
                 () =>
                 {
@@ -128,7 +127,7 @@ namespace JamOut.UI
                 });
 
             UiBuilderHelper.CreateButton(
-                card, "CloseBtn", "CLOSE", new Color(0.18f, 0.76f, 0.44f, 1f), Color.white, 28,
+                card, "CloseBtn", "DONE ✓", new Color(0.16f, 0.84f, 0.44f, 1f), Color.white, 28,
                 new Vector2(0.20f, 0.02f), new Vector2(0.80f, 0.10f), Vector2.zero, Vector2.zero,
                 () =>
                 {

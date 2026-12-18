@@ -32,19 +32,23 @@ namespace JamOut.Core
         public const float DefaultInterstitialCooldownSec = 40f;
         public const bool DefaultRewardedReviveEnabled = true;
 
-        // G9 saturated 6-8 color palette + calm ground
-        public static readonly Color GroundTileColorA = new Color(0.88f, 0.90f, 0.92f, 1f);
-        public static readonly Color GroundTileColorB = new Color(0.84f, 0.86f, 0.89f, 1f);
+        // Vibrant playful kid-friendly toy palette
+        public static readonly Color SkyBackdropColor = new Color(0.32f, 0.78f, 0.99f, 1f);
+        public static readonly Color GrassMeadowColor = new Color(0.38f, 0.85f, 0.45f, 1f);
+        public static readonly Color RoadFrameColor = new Color(0.18f, 0.28f, 0.56f, 1f);
+        public static readonly Color GroundTileColorA = new Color(0.97f, 0.98f, 1.00f, 1f);
+        public static readonly Color GroundTileColorB = new Color(0.86f, 0.94f, 1.00f, 1f);
+
         public static readonly Color[] VehiclePalette =
         {
-            new Color(0.92f, 0.27f, 0.25f, 1f), // Crimson Red
-            new Color(0.16f, 0.62f, 0.94f, 1f), // Sky Blue
-            new Color(0.96f, 0.74f, 0.14f, 1f), // Taxi Yellow
-            new Color(0.18f, 0.75f, 0.45f, 1f), // Mint Green
-            new Color(0.95f, 0.48f, 0.16f, 1f), // Tangerine Orange
-            new Color(0.58f, 0.34f, 0.88f, 1f), // Vivid Purple
-            new Color(0.14f, 0.76f, 0.74f, 1f), // Teal
-            new Color(0.92f, 0.32f, 0.64f, 1f), // Magenta Pink
+            new Color(1.00f, 0.24f, 0.28f, 1f), // Candy Cherry Red
+            new Color(0.12f, 0.68f, 1.00f, 1f), // Electric Sky Blue
+            new Color(1.00f, 0.80f, 0.10f, 1f), // Sunny Taxi Gold
+            new Color(0.18f, 0.86f, 0.44f, 1f), // Apple Mint Green
+            new Color(1.00f, 0.52f, 0.12f, 1f), // Tangerine Pop
+            new Color(0.66f, 0.32f, 0.98f, 1f), // Grape Toy Purple
+            new Color(0.08f, 0.84f, 0.80f, 1f), // Tropical Turquoise
+            new Color(1.00f, 0.34f, 0.72f, 1f), // Bubblegum Pink
         };
     }
 }

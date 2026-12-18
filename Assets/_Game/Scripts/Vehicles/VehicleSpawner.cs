@@ -100,30 +100,27 @@ namespace JamOut.Vehicles
             if (cam == null) return;
 
             cam.orthographic = true;
-            // Top-down at ~55 degrees (G9)
             cam.transform.rotation = Quaternion.Euler(55f, 0f, 0f);
 
             float centerX = (width - 1) * 0.5f * cellSize;
             float centerZ = (height - 1) * 0.5f * cellSize;
-            // Slight downward offset so board sits nicely between top HUD and bottom action buttons
             Vector3 target = new Vector3(centerX, 0f, centerZ - cellSize * 0.25f);
             cam.transform.position = target - cam.transform.forward * 22f;
 
-            float worldW = (width + 1.5f) * cellSize;
-            float worldH = (height + 2.2f) * cellSize;
+            float worldW = (width + 2.0f) * cellSize;
+            float worldH = (height + 2.6f) * cellSize;
             float aspect = Mathf.Max(0.45f, cam.aspect);
 
             float orthoForWidth = (worldW * 0.5f) / aspect;
-            // Project height across 55 deg viewing angle
             float orthoForHeight = (worldH * 0.5f) * Mathf.Sin(55f * Mathf.Deg2Rad);
-            cam.orthographicSize = Mathf.Max(orthoForWidth, orthoForHeight, 4.2f);
+            cam.orthographicSize = Mathf.Max(orthoForWidth, orthoForHeight, 4.4f);
         }
 
         public void SpawnExitDust(Vector3 worldPos)
         {
             EnsureRoots();
             ParticleSystem ps = _dustPool.Count > 0 ? _dustPool.Dequeue() : CreateDustParticleSystem();
-            ps.transform.position = worldPos + Vector3.up * 0.2f;
+            ps.transform.position = worldPos + Vector3.up * 0.25f;
             ps.gameObject.SetActive(true);
             ps.Play();
             StartCoroutine(RecycleDustLater(ps, 0.8f));
@@ -167,51 +164,107 @@ namespace JamOut.Vehicles
         private void BuildGridBoard(int width, int height)
         {
             Material mat = VehicleSkin.GetSharedBodyMaterial();
-            var mpbA = new MaterialPropertyBlock();
-            mpbA.SetColor("_BaseColor", Constants.GroundTileColorA);
-            mpbA.SetColor("_Color", Constants.GroundTileColorA);
+            var mpb = new MaterialPropertyBlock();
 
-            var mpbB = new MaterialPropertyBlock();
-            mpbB.SetColor("_BaseColor", Constants.GroundTileColorB);
-            mpbB.SetColor("_Color", Constants.GroundTileColorB);
+            float centerX = (width - 1) * 0.5f * cellSize;
+            float centerZ = (height - 1) * 0.5f * cellSize;
 
-            var mpbRoad = new MaterialPropertyBlock();
-            Color roadCol = new Color(0.28f, 0.31f, 0.36f, 1f);
-            mpbRoad.SetColor("_BaseColor", roadCol);
-            mpbRoad.SetColor("_Color", roadCol);
+            // Sunny emerald toy lawn beneath the intersection
+            CreateBoardBlock(
+                "SunnyLawn", PrimitiveType.Cube,
+                new Vector3(centerX, -0.34f, centerZ),
+                new Vector3((width + 18f) * cellSize, 0.16f, (height + 18f) * cellSize),
+                mat, Constants.GrassMeadowColor, mpb);
 
-            // Outer calm asphalt/road surround
-            GameObject surround = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            surround.name = "BoardSurround";
-            surround.transform.SetParent(_boardRoot, false);
-            surround.transform.position = new Vector3((width - 1) * 0.5f * cellSize, -0.14f, (height - 1) * 0.5f * cellSize);
-            surround.transform.localScale = new Vector3((width + 0.5f) * cellSize, 0.16f, (height + 0.5f) * cellSize);
-            Destroy(surround.GetComponent<Collider>());
-            Renderer surroundRend = surround.GetComponent<Renderer>();
-            surroundRend.sharedMaterial = mat;
-            surroundRend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            surroundRend.SetPropertyBlock(mpbRoad);
-            _boardObjects.Add(surround);
+            // Vibrant cobalt-indigo road surround frame
+            CreateBoardBlock(
+                "BoardSurround", PrimitiveType.Cube,
+                new Vector3(centerX, -0.15f, centerZ),
+                new Vector3((width + 0.65f) * cellSize, 0.18f, (height + 0.65f) * cellSize),
+                mat, Constants.RoadFrameColor, mpb);
 
-            // Checkerboard grid cells
+            // Playful candy-striped corner bollards around the board (clear of exit lanes)
+            Color[] cornerColors =
+            {
+                new Color(1.00f, 0.82f, 0.12f, 1f), // Sunny Gold
+                new Color(1.00f, 0.36f, 0.52f, 1f), // Coral Pink
+                new Color(0.18f, 0.88f, 0.54f, 1f), // Mint Green
+                new Color(0.24f, 0.72f, 1.00f, 1f)  // Sky Blue
+            };
+            float halfW = (width * 0.5f + 0.45f) * cellSize;
+            float halfH = (height * 0.5f + 0.45f) * cellSize;
+            Vector3[] corners =
+            {
+                new Vector3(centerX - halfW, 0.05f, centerZ - halfH),
+                new Vector3(centerX + halfW, 0.05f, centerZ - halfH),
+                new Vector3(centerX - halfW, 0.05f, centerZ + halfH),
+                new Vector3(centerX + halfW, 0.05f, centerZ + halfH)
+            };
+            for (int c = 0; c < corners.Length; c++)
+            {
+                SpawnToyTree(corners[c], cornerColors[c], mat, mpb);
+            }
+
+            // Crisp bright checkerboard tiles
             for (int x = 0; x < width; x++)
             {
                 for (int y = 0; y < height; y++)
                 {
-                    GameObject tile = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    tile.name = $"Tile_{x}_{y}";
-                    tile.transform.SetParent(_boardRoot, false);
-                    tile.transform.position = new Vector3(x * cellSize, -0.04f, y * cellSize);
-                    tile.transform.localScale = new Vector3(cellSize * 0.94f, 0.08f, cellSize * 0.94f);
-                    Destroy(tile.GetComponent<Collider>());
-
-                    Renderer r = tile.GetComponent<Renderer>();
-                    r.sharedMaterial = mat;
-                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                    r.SetPropertyBlock((x + y) % 2 == 0 ? mpbA : mpbB);
-                    _boardObjects.Add(tile);
+                    Color col = (x + y) % 2 == 0 ? Constants.GroundTileColorA : Constants.GroundTileColorB;
+                    CreateBoardBlock(
+                        $"Tile_{x}_{y}", PrimitiveType.Cube,
+                        new Vector3(x * cellSize, -0.04f, y * cellSize),
+                        new Vector3(cellSize * 0.94f, 0.08f, cellSize * 0.94f),
+                        mat, col, mpb);
                 }
             }
+        }
+
+        private void SpawnToyTree(Vector3 pos, Color crownTint, Material mat, MaterialPropertyBlock mpb)
+        {
+            CreateBoardBlock(
+                "TreeTrunk", PrimitiveType.Cylinder,
+                pos + new Vector3(0f, 0.08f, 0f),
+                new Vector3(0.24f, 0.24f, 0.24f),
+                mat, new Color(0.62f, 0.36f, 0.18f, 1f), mpb);
+
+            CreateBoardBlock(
+                "TreeCrown", PrimitiveType.Sphere,
+                pos + new Vector3(0f, 0.46f, 0f),
+                new Vector3(0.74f, 0.74f, 0.74f),
+                mat, Color.Lerp(new Color(0.22f, 0.88f, 0.42f, 1f), crownTint, 0.45f), mpb);
+        }
+
+        private void CreateBoardBlock(
+            string blockName,
+            PrimitiveType primitive,
+            Vector3 pos,
+            Vector3 scale,
+            Material mat,
+            Color color,
+            MaterialPropertyBlock mpb)
+        {
+            GameObject go = GameObject.CreatePrimitive(primitive);
+            go.name = blockName;
+            go.transform.SetParent(_boardRoot, false);
+            go.transform.position = pos;
+            go.transform.localScale = scale;
+
+            Collider col = go.GetComponent<Collider>();
+            if (col != null)
+            {
+                Destroy(col);
+            }
+
+            Renderer r = go.GetComponent<Renderer>();
+            if (r != null)
+            {
+                r.sharedMaterial = mat;
+                r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                r.receiveShadows = false;
+                VehicleSkin.ApplyColor(r, color, mpb);
+            }
+            _boardObjects.Add(go);
         }
 
         private ParticleSystem CreateDustParticleSystem()
@@ -221,17 +274,19 @@ namespace JamOut.Vehicles
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
-            main.duration = 0.4f;
+            main.duration = 0.45f;
             main.loop = false;
-            main.startLifetime = 0.35f;
-            main.startSpeed = 2.2f;
-            main.startSize = 0.32f;
-            main.startColor = new Color(0.92f, 0.92f, 0.95f, 0.85f);
+            main.startLifetime = 0.40f;
+            main.startSpeed = 2.6f;
+            main.startSize = 0.36f;
+            main.startColor = new ParticleSystem.MinMaxGradient(
+                new Color(1.00f, 0.94f, 0.55f, 0.95f),
+                new Color(0.72f, 0.96f, 1.00f, 0.90f));
             main.playOnAwake = false;
 
             var emission = ps.emission;
             emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 8) });
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 12) });
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Sphere;
@@ -249,25 +304,34 @@ namespace JamOut.Vehicles
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
-            main.duration = 1.2f;
+            main.duration = 1.4f;
             main.loop = false;
-            main.startLifetime = 1.4f;
-            main.startSpeed = 6.5f;
-            main.startSize = 0.22f;
-            main.gravityModifier = 1.4f;
+            main.startLifetime = 1.6f;
+            main.startSpeed = 7.2f;
+            main.startSize = 0.26f;
+            main.gravityModifier = 1.3f;
             main.playOnAwake = false;
-            main.startColor = new ParticleSystem.MinMaxGradient(
-                new Color(0.98f, 0.78f, 0.16f, 1f),
-                new Color(0.20f, 0.75f, 0.95f, 1f));
+
+            var rainbow = new Gradient();
+            rainbow.SetKeys(
+                new[]
+                {
+                    new GradientColorKey(new Color(1f, 0.25f, 0.40f), 0.0f),
+                    new GradientColorKey(new Color(1f, 0.85f, 0.12f), 0.33f),
+                    new GradientColorKey(new Color(0.18f, 0.90f, 0.48f), 0.66f),
+                    new GradientColorKey(new Color(0.18f, 0.72f, 1.00f), 1.0f),
+                },
+                new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(1f, 1f) });
+            main.startColor = new ParticleSystem.MinMaxGradient(rainbow);
 
             var emission = ps.emission;
             emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 45) });
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 65) });
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Cone;
-            shape.angle = 45f;
-            shape.radius = 0.6f;
+            shape.angle = 50f;
+            shape.radius = 0.65f;
 
             var rend = go.GetComponent<ParticleSystemRenderer>();
             rend.sharedMaterial = VehicleSkin.GetSharedParticleMaterial();

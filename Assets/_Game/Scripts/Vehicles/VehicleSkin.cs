@@ -31,7 +31,7 @@ namespace JamOut.Vehicles
             };
             if (_sharedLitMaterial.HasProperty("_Smoothness"))
             {
-                _sharedLitMaterial.SetFloat("_Smoothness", 0.25f);
+                _sharedLitMaterial.SetFloat("_Smoothness", 0.58f);
             }
             return _sharedLitMaterial;
         }
@@ -55,7 +55,7 @@ namespace JamOut.Vehicles
                 name = "JamOut_BlobShadowMat",
                 enableInstancing = true
             };
-            Color shadowCol = new Color(0.08f, 0.10f, 0.14f, 0.28f);
+            Color shadowCol = new Color(0.08f, 0.12f, 0.22f, 0.30f);
             if (_sharedShadowMaterial.HasProperty("_BaseColor"))
             {
                 _sharedShadowMaterial.SetColor("_BaseColor", shadowCol);
@@ -89,13 +89,22 @@ namespace JamOut.Vehicles
             return _sharedParticleMaterial;
         }
 
+        public static void ApplyColor(Renderer renderer, Color color, MaterialPropertyBlock mpb = null)
+        {
+            if (renderer == null) return;
+            if (mpb == null) mpb = new MaterialPropertyBlock();
+            mpb.SetColor("_BaseColor", color);
+            mpb.SetColor("_Color", color);
+            renderer.SetPropertyBlock(mpb);
+        }
+
         public static Color ResolveVehicleColor(string type, int colorIndex, SkinSetDefinition skin, bool useIndianTheme)
         {
             if (string.Equals(type, "cow", System.StringComparison.OrdinalIgnoreCase))
             {
                 return useIndianTheme
-                    ? new Color(0.95f, 0.92f, 0.85f, 1f) // Cream/white street cow
-                    : new Color(0.45f, 0.48f, 0.54f, 1f); // Neutral stone bollard/blocker
+                    ? new Color(1.00f, 0.96f, 0.88f, 1f) // Cream street cow
+                    : new Color(1.00f, 0.46f, 0.12f, 1f); // Bright toy traffic cone orange
             }
 
             Color[] palette = Constants.VehiclePalette;
@@ -105,15 +114,15 @@ namespace JamOut.Vehicles
             {
                 if (string.Equals(type, "car", System.StringComparison.OrdinalIgnoreCase) && colorIndex % 3 == 0)
                 {
-                    baseColor = new Color(0.12f, 0.68f, 0.34f, 1f);
+                    baseColor = new Color(0.14f, 0.78f, 0.36f, 1f); // Bright auto-rickshaw green
                 }
                 else if (string.Equals(type, "bus", System.StringComparison.OrdinalIgnoreCase))
                 {
-                    baseColor = new Color(0.88f, 0.24f, 0.20f, 1f);
+                    baseColor = new Color(0.98f, 0.24f, 0.24f, 1f); // Vivid red city bus
                 }
                 else if (string.Equals(type, "truck", System.StringComparison.OrdinalIgnoreCase))
                 {
-                    baseColor = new Color(0.94f, 0.54f, 0.12f, 1f);
+                    baseColor = new Color(1.00f, 0.58f, 0.10f, 1f); // Bright saffron/gold truck
                 }
             }
 

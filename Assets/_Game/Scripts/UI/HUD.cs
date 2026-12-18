@@ -38,56 +38,53 @@ namespace JamOut.UI
                 new Vector2(20f, -150f), new Vector2(-20f, -20f));
             topBar.GetComponent<Image>().raycastTarget = false;
 
-            // Lives top-left (G9)
-            RectTransform livesBg = UiBuilderHelper.CreatePanel(
-                topBar, "LivesBox", new Color(0.12f, 0.14f, 0.20f, 0.88f),
-                new Vector2(0f, 0.25f), new Vector2(0.30f, 0.95f),
-                Vector2.zero, Vector2.zero);
+            // Lives top-left (bright coral-pink pill)
+            RectTransform livesBg = UiBuilderHelper.CreateBorderedCard(
+                topBar, "LivesBox", Color.white, new Color(0.98f, 0.28f, 0.42f, 0.96f),
+                new Vector2(0f, 0.25f), new Vector2(0.30f, 0.95f), 4f);
             _livesText = UiBuilderHelper.CreateText(
-                livesBg, "LivesText", "♥♥♥", 34, new Color(0.96f, 0.30f, 0.34f, 1f),
+                livesBg, "LivesText", "♥♥♥", 34, Color.white,
                 TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            // Level number top-center (G9)
-            RectTransform levelBg = UiBuilderHelper.CreatePanel(
-                topBar, "LevelBox", new Color(0.12f, 0.14f, 0.20f, 0.88f),
-                new Vector2(0.33f, 0.25f), new Vector2(0.67f, 0.95f),
-                Vector2.zero, Vector2.zero);
+            // Level number top-center (vibrant royal blue pill)
+            RectTransform levelBg = UiBuilderHelper.CreateBorderedCard(
+                topBar, "LevelBox", Color.white, new Color(0.16f, 0.48f, 0.98f, 0.96f),
+                new Vector2(0.32f, 0.25f), new Vector2(0.67f, 0.95f), 4f);
             _levelText = UiBuilderHelper.CreateText(
                 levelBg, "LevelText", "LV 1", 34, Color.white,
                 TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            // Tappable local player name pill below top bar (no login required)
+            // Tappable local player name pill below top bar
             Button nameBtn = UiBuilderHelper.CreateButton(
-                canvasRoot, "PlayerNameBtn", "Driver ✎", new Color(0.12f, 0.14f, 0.20f, 0.72f),
-                new Color(0.86f, 0.92f, 1f, 1f), 22,
+                canvasRoot, "PlayerNameBtn", "Driver ✎", new Color(0.56f, 0.28f, 0.94f, 0.95f),
+                Color.white, 22,
                 new Vector2(0.30f, 1f), new Vector2(0.70f, 1f),
                 new Vector2(0f, -198f), new Vector2(0f, -156f),
                 () => OnNameClicked?.Invoke());
             _playerNameText = nameBtn.GetComponentInChildren<Text>();
 
-            // Coins & Settings top-right (G9)
-            RectTransform coinsBg = UiBuilderHelper.CreatePanel(
-                topBar, "CoinsBox", new Color(0.12f, 0.14f, 0.20f, 0.88f),
-                new Vector2(0.70f, 0.25f), new Vector2(0.84f, 0.95f),
-                Vector2.zero, Vector2.zero);
+            // Coins top-right (sunny gold pill)
+            RectTransform coinsBg = UiBuilderHelper.CreateBorderedCard(
+                topBar, "CoinsBox", Color.white, new Color(1.00f, 0.74f, 0.08f, 0.98f),
+                new Vector2(0.69f, 0.25f), new Vector2(0.84f, 0.95f), 4f);
             _coinsText = UiBuilderHelper.CreateText(
-                coinsBg, "CoinsText", "0", 26, new Color(0.98f, 0.82f, 0.20f, 1f),
+                coinsBg, "CoinsText", "0", 26, Color.white,
                 TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
             UiBuilderHelper.CreateButton(
-                topBar, "SettingsBtn", "⚙", new Color(0.20f, 0.24f, 0.32f, 0.92f), Color.white, 34,
+                topBar, "SettingsBtn", "⚙", new Color(0.12f, 0.76f, 0.88f, 0.98f), Color.white, 34,
                 new Vector2(0.86f, 0.25f), new Vector2(1f, 0.95f),
                 Vector2.zero, Vector2.zero, () => OnSettingsClicked?.Invoke());
 
             // Combo indicator
             _comboText = UiBuilderHelper.CreateText(
-                canvasRoot, "ComboText", "", 42, new Color(1f, 0.84f, 0.18f, 1f),
+                canvasRoot, "ComboText", "", 48, new Color(1f, 0.88f, 0.14f, 1f),
                 TextAnchor.MiddleCenter,
-                new Vector2(0.25f, 0.78f), new Vector2(0.75f, 0.86f),
+                new Vector2(0.20f, 0.78f), new Vector2(0.80f, 0.86f),
                 Vector2.zero, Vector2.zero);
             _comboText.gameObject.SetActive(false);
 
-            // Bottom thumb-reachable action bar (G9 / G11)
+            // Bottom thumb-reachable candy action bar
             RectTransform bottomBar = UiBuilderHelper.CreatePanel(
                 canvasRoot, "BottomHUD", new Color(0f, 0f, 0f, 0f),
                 new Vector2(0f, 0f), new Vector2(1f, 0f),
@@ -95,36 +92,37 @@ namespace JamOut.UI
             bottomBar.GetComponent<Image>().raycastTarget = false;
 
             Button undoBtn = UiBuilderHelper.CreateButton(
-                bottomBar, "UndoBtn", "UNDO", new Color(0.18f, 0.56f, 0.92f, 1f), Color.white, 28,
+                bottomBar, "UndoBtn", "UNDO", new Color(0.10f, 0.68f, 0.98f, 1f), Color.white, 28,
                 new Vector2(0f, 0f), new Vector2(0.23f, 1f), Vector2.zero, new Vector2(-6f, 0f),
                 () => OnUndoClicked?.Invoke());
             _undoLabel = undoBtn.GetComponentInChildren<Text>();
 
             Button hintBtn = UiBuilderHelper.CreateButton(
-                bottomBar, "HintBtn", "HINT", new Color(0.95f, 0.62f, 0.12f, 1f), Color.white, 28,
+                bottomBar, "HintBtn", "HINT", new Color(1.00f, 0.54f, 0.10f, 1f), Color.white, 28,
                 new Vector2(0.25f, 0f), new Vector2(0.49f, 1f), new Vector2(4f, 0f), new Vector2(-4f, 0f),
                 () => OnHintClicked?.Invoke());
             _hintLabel = hintBtn.GetComponentInChildren<Text>();
 
             UiBuilderHelper.CreateButton(
-                bottomBar, "RestartBtn", "RETRY", new Color(0.32f, 0.36f, 0.44f, 1f), Color.white, 28,
+                bottomBar, "RestartBtn", "RETRY", new Color(0.98f, 0.30f, 0.44f, 1f), Color.white, 28,
                 new Vector2(0.51f, 0f), new Vector2(0.75f, 1f), new Vector2(4f, 0f), new Vector2(-4f, 0f),
                 () => OnRestartClicked?.Invoke());
 
             UiBuilderHelper.CreateButton(
-                bottomBar, "SkinsBtn", "SKINS", new Color(0.52f, 0.34f, 0.86f, 1f), Color.white, 28,
+                bottomBar, "SkinsBtn", "SKINS", new Color(0.62f, 0.30f, 0.96f, 1f), Color.white, 28,
                 new Vector2(0.77f, 0f), new Vector2(1f, 1f), new Vector2(6f, 0f), Vector2.zero,
                 () => OnMenuClicked?.Invoke());
 
-            // Level 1 onboarding pointing-hand indicator (G9)
-            _onboardingHand = UiBuilderHelper.CreatePanel(
-                canvasRoot, "OnboardingHand", new Color(1f, 1f, 1f, 0.92f),
-                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-42f, -42f), new Vector2(42f, 42f));
+            // Level 1 onboarding pointing-hand indicator
+            _onboardingHand = UiBuilderHelper.CreateBorderedCard(
+                canvasRoot, "OnboardingHand", new Color(1f, 0.82f, 0.12f, 1f), Color.white,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), 5f);
+            _onboardingHand.offsetMin = new Vector2(-44f, -44f);
+            _onboardingHand.offsetMax = new Vector2(44f, 44f);
             _onboardingHand.GetComponent<Image>().raycastTarget = false;
             UiBuilderHelper.CreateText(
                 _onboardingHand, "HandGlyph", "👆", 44, new Color(0.14f, 0.16f, 0.22f, 1f),
-                TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, false);
             _onboardingHand.gameObject.SetActive(false);
         }
 

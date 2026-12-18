@@ -115,14 +115,16 @@ namespace JamOut.Core
                 }
             }
             mainCamera.clearFlags = CameraClearFlags.SolidColor;
-            mainCamera.backgroundColor = new Color(0.92f, 0.94f, 0.97f, 1f);
+            mainCamera.backgroundColor = Constants.SkyBackdropColor;
+            RenderSettings.ambientLight = new Color(0.68f, 0.74f, 0.82f, 1f);
 
             if (FindAnyObjectByType<Light>() == null)
             {
                 var lightGo = new GameObject("Directional Light");
                 Light l = lightGo.AddComponent<Light>();
                 l.type = LightType.Directional;
-                l.intensity = 1.15f;
+                l.color = new Color(1.00f, 0.97f, 0.90f, 1f);
+                l.intensity = 1.25f;
                 l.shadows = LightShadows.None; // G9: no realtime shadows
                 lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
             }

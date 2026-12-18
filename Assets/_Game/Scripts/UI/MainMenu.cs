@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using JamOut.Core;
 using JamOut.Meta;
 using JamOut.Services;
 using UnityEngine;
@@ -13,12 +14,12 @@ namespace JamOut.UI
         public event Action OnClosed;
 
         private RectTransform _root;
+        private Text _titleText;
         private Text _dailyStatusText;
         private Button _dailyBtn;
         private readonly List<Text> _skinLabels = new List<Text>();
 
         private SaveManager _save;
-        private Text _titleText;
         private SkinManager _skins;
         private DailyReward _daily;
         private AdManager _ads;
@@ -35,21 +36,20 @@ namespace JamOut.UI
             if (_root != null) return;
 
             _root = UiBuilderHelper.CreatePanel(
-                canvasRoot, "SkinsAndDailyMenu", new Color(0f, 0f, 0f, 0.78f),
+                canvasRoot, "SkinsAndDailyMenu", new Color(0.10f, 0.08f, 0.28f, 0.68f),
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            RectTransform card = UiBuilderHelper.CreatePanel(
-                _root, "Card", new Color(0.14f, 0.17f, 0.24f, 1f),
-                new Vector2(0.06f, 0.10f), new Vector2(0.94f, 0.90f), Vector2.zero, Vector2.zero);
+            RectTransform card = UiBuilderHelper.CreateBorderedCard(
+                _root, "Card", new Color(1.00f, 0.82f, 0.16f, 1f), new Color(0.32f, 0.18f, 0.72f, 1f),
+                new Vector2(0.06f, 0.10f), new Vector2(0.94f, 0.90f), 8f);
 
             _titleText = UiBuilderHelper.CreateText(
                 card, "Title", "GARAGE & DAILY", 34, Color.white,
                 TextAnchor.MiddleCenter,
                 new Vector2(0.05f, 0.90f), new Vector2(0.95f, 0.98f), Vector2.zero, Vector2.zero);
 
-            // Daily reward strip (G10: 7-day streak)
             _dailyBtn = UiBuilderHelper.CreateButton(
-                card, "DailyBtn", "CLAIM DAILY", new Color(0.95f, 0.62f, 0.12f, 1f), Color.white, 26,
+                card, "DailyBtn", "CLAIM DAILY", new Color(1.00f, 0.60f, 0.08f, 1f), Color.white, 26,
                 new Vector2(0.08f, 0.80f), new Vector2(0.92f, 0.88f), Vector2.zero, Vector2.zero,
                 () =>
                 {
@@ -62,7 +62,6 @@ namespace JamOut.UI
                 });
             _dailyStatusText = _dailyBtn.GetComponentInChildren<Text>();
 
-            // 10 skins grid (2 columns x 5 rows)
             _skinLabels.Clear();
             for (int i = 0; i < _skins.Skins.Count; i++)
             {
@@ -74,15 +73,16 @@ namespace JamOut.UI
                 float yTop = 0.76f - row * 0.125f;
                 float yBot = yTop - 0.105f;
 
+                Color tileCol = Constants.VehiclePalette[i % Constants.VehiclePalette.Length];
                 Button b = UiBuilderHelper.CreateButton(
-                    card, $"Skin_{i}", _skins.Skins[i].name, new Color(0.24f, 0.28f, 0.36f, 1f), Color.white, 20,
+                    card, $"Skin_{i}", _skins.Skins[i].name, tileCol, Color.white, 20,
                     new Vector2(x0, yBot), new Vector2(x1, yTop), Vector2.zero, Vector2.zero,
                     () => OnSkinClicked(skinIndex));
                 _skinLabels.Add(b.GetComponentInChildren<Text>());
             }
 
             UiBuilderHelper.CreateButton(
-                card, "CloseBtn", "BACK TO GAME", new Color(0.18f, 0.76f, 0.44f, 1f), Color.white, 30,
+                card, "CloseBtn", "BACK TO GAME ▶", new Color(0.16f, 0.84f, 0.44f, 1f), Color.white, 30,
                 new Vector2(0.16f, 0.03f), new Vector2(0.84f, 0.11f), Vector2.zero, Vector2.zero,
                 () =>
                 {
@@ -112,7 +112,6 @@ namespace JamOut.UI
                 return;
             }
 
-            // G10: unlocked by coins OR one rewarded ad
             _ads?.ShowRewarded($"unlock_skin_{skinId}", () =>
             {
                 _skins.UnlockWithRewardedAd(skinId);
@@ -154,7 +153,7 @@ namespace JamOut.UI
                 SkinSetDefinition def = _skins.Skins[i];
                 if (_skins.ActiveSkinId == def.id)
                 {
-                    _skinLabels[i].text = $"{def.name}\n[EQUIPPED]";
+                    _skinLabels[i].text = $"{def.name}\n[EQUIPPED ✓]";
                 }
                 else if (_skins.IsUnlocked(def.id))
                 {

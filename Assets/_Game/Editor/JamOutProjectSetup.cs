@@ -101,7 +101,7 @@ namespace JamOut.Editor
                 mat =>
                 {
                     mat.enableInstancing = true;
-                    if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.25f);
+                    if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.58f);
                 });
 
             CreateOrUpdateMaterial(
@@ -180,13 +180,14 @@ namespace JamOut.Editor
             camGo.tag = "MainCamera";
             Camera cam = camGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.92f, 0.94f, 0.97f, 1f);
+            cam.backgroundColor = Constants.SkyBackdropColor;
             camGo.AddComponent<AudioListener>();
 
             var lightGo = new GameObject("Directional Light");
             Light l = lightGo.AddComponent<Light>();
             l.type = LightType.Directional;
-            l.intensity = 1.15f;
+            l.color = new Color(1.00f, 0.97f, 0.90f, 1f);
+            l.intensity = 1.25f;
             l.shadows = LightShadows.None;
             lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 

@@ -21,30 +21,34 @@ namespace JamOut.UI
             if (_root != null) return;
 
             _root = UiBuilderHelper.CreatePanel(
-                canvasRoot, "WinPopup", new Color(0f, 0f, 0f, 0.72f),
+                canvasRoot, "WinPopup", new Color(0.06f, 0.14f, 0.30f, 0.65f),
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            RectTransform card = UiBuilderHelper.CreatePanel(
-                _root, "Card", new Color(0.14f, 0.17f, 0.24f, 1f),
-                new Vector2(0.1f, 0.28f), new Vector2(0.9f, 0.74f), Vector2.zero, Vector2.zero);
+            RectTransform card = UiBuilderHelper.CreateBorderedCard(
+                _root, "Card", new Color(1.00f, 0.84f, 0.14f, 1f), new Color(0.16f, 0.44f, 0.94f, 1f),
+                new Vector2(0.10f, 0.28f), new Vector2(0.90f, 0.74f), 8f);
+
+            UiBuilderHelper.CreatePanel(
+                card, "HeaderBanner", new Color(0.24f, 0.60f, 1.00f, 1f),
+                new Vector2(0.02f, 0.76f), new Vector2(0.98f, 0.97f), Vector2.zero, Vector2.zero);
 
             _titleText = UiBuilderHelper.CreateText(
                 card, "Title", "CLEARED!", 44, Color.white,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.05f, 0.76f), new Vector2(0.95f, 0.94f), Vector2.zero, Vector2.zero);
+                new Vector2(0.05f, 0.76f), new Vector2(0.95f, 0.96f), Vector2.zero, Vector2.zero);
 
             _starsText = UiBuilderHelper.CreateText(
-                card, "Stars", "★★★", 64, new Color(1f, 0.82f, 0.16f, 1f),
+                card, "Stars", "★★★", 68, new Color(1f, 0.86f, 0.14f, 1f),
                 TextAnchor.MiddleCenter,
-                new Vector2(0.1f, 0.56f), new Vector2(0.9f, 0.76f), Vector2.zero, Vector2.zero);
+                new Vector2(0.1f, 0.55f), new Vector2(0.9f, 0.75f), Vector2.zero, Vector2.zero);
 
             _coinsText = UiBuilderHelper.CreateText(
-                card, "CoinsReward", "+25 COINS", 34, new Color(0.32f, 0.92f, 0.54f, 1f),
+                card, "CoinsReward", "+25 COINS", 34, new Color(0.45f, 1.00f, 0.62f, 1f),
                 TextAnchor.MiddleCenter,
-                new Vector2(0.1f, 0.42f), new Vector2(0.9f, 0.56f), Vector2.zero, Vector2.zero);
+                new Vector2(0.1f, 0.41f), new Vector2(0.9f, 0.55f), Vector2.zero, Vector2.zero);
 
             _doubleBtn = UiBuilderHelper.CreateButton(
-                card, "DoubleCoinsBtn", "2X COINS (AD)", new Color(0.95f, 0.62f, 0.12f, 1f), Color.white, 30,
+                card, "DoubleCoinsBtn", "2X COINS (AD)", new Color(1.00f, 0.58f, 0.10f, 1f), Color.white, 30,
                 new Vector2(0.12f, 0.24f), new Vector2(0.88f, 0.39f), Vector2.zero, Vector2.zero,
                 () =>
                 {
@@ -52,9 +56,8 @@ namespace JamOut.UI
                     OnDoubleCoinsClicked?.Invoke();
                 });
 
-            // Big thumb-reachable Next button (G9)
             UiBuilderHelper.CreateButton(
-                card, "NextBtn", "NEXT", new Color(0.18f, 0.76f, 0.44f, 1f), Color.white, 38,
+                card, "NextBtn", "NEXT LEVEL ▶", new Color(0.16f, 0.84f, 0.44f, 1f), Color.white, 36,
                 new Vector2(0.12f, 0.06f), new Vector2(0.88f, 0.22f), Vector2.zero, Vector2.zero,
                 () => OnNextClicked?.Invoke());
 
@@ -66,7 +69,7 @@ namespace JamOut.UI
             _doubledClaimed = false;
             if (_titleText != null)
             {
-                _titleText.text = string.IsNullOrEmpty(playerName) ? "CLEARED!" : $"NICE, {playerName.ToUpperInvariant()}!";
+                _titleText.text = string.IsNullOrEmpty(playerName) ? "CLEARED!" : $"AWESOME, {playerName.ToUpperInvariant()}!";
             }
             if (_starsText != null)
             {
