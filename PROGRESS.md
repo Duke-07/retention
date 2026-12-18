@@ -3,6 +3,29 @@
 Repo: `https://github.com/Duke-07/retention`
 Spec: `Antigravity_Game_Build_Guide.pdf` (Part 2: Jam Puzzle)
 
+## Session 5 (2026-12-18)
+
+### Done
+- **Fixed PlayMode runtime & shader stripping bugs (`a76c9cd`):**
+  - Added persistent material assets in `Assets/_Game/Resources/Materials/` (`JamOut_BodyMat.mat`, `JamOut_ShadowMat.mat`, `JamOut_ParticleMat.mat`) so shaders are preserved in builds.
+  - Stopped `ParticleSystem` before setting `main.duration` in `VehicleSpawner.cs`, reset `_activeExitingCount` cleanly inside `GameManager.RefreshCurrentLevelVisuals()`, and added an `AudioListener` to `Boot.unity`.
+- **Colorful toy-arcade visual & UI overhaul (`b23864b`):**
+  - Updated `Constants.cs`, `VehicleSkin.cs`, and `Vehicle.cs` with an 8-color candy vehicle palette, glossier material smoothness (`0.58f`), and multi-color toy details (wheels, cyan windshields, headlights/taillights, roof caps, gold arrows, and striped/toy blockers).
+  - Enhanced `VehicleSpawner.cs`, `GameManager.cs`, and `JamOutProjectSetup.cs` with a sky-blue camera backdrop, sunny lawn ground plane, cobalt board surround, 4 corner toy trees, colorful exit dust VFX, and 65-particle rainbow win confetti.
+  - Restyled `UiBuilderHelper.cs`, `HUD.cs`, `MainMenu.cs`, `WinPopup.cs`, `LosePopup.cs`, and `SettingsPopup.cs` with outlined arcade cards, colorful header banners, and candy-colored buttons while keeping all existing controls and PlayMode paths intact.
+- **Rebuilt Android Debug APK:**
+  - Ran `JamOutProjectSetup.ApplyAll` (`exit code 0`) and `BuildScript.BuildAndroidApk` (`exit code 0`) in Unity `6000.6.12f1`: **`Builds/JamOut-debug.apk` = `21.79 MB`** (`22,846,259` bytes).
+
+### Verified
+- Unity PlayMode test suite (`unity test . --mode PlayMode`): **PASS `5/5`** (`0` failures, `0` skipped, `5.06s`):
+  - `All200Levels_LoadAndSpawnCleanly`
+  - `BootToGameScene_LoadsLevel1AndValidMaterials`
+  - `Gameplay_BumpUndoClearWinAndNextLevel_WorksEndToEnd`
+  - `Gameplay_ZeroLives_OpensLosePopupAndReviveContinues`
+  - `Settings_EditPlayerName_AndDailyReward_PersistLocally`
+- `JamOutTool --verify-levels`: **PASS** (all unit tests + `200/200` levels solvable; `bossLevels=20`, `levelsWithBlockers=185`).
+- Unity `6000.6.12f1` `JamOutProjectSetup.ApplyAll` & `BuildScript.BuildAndroidApk`: **PASS (`Builds/JamOut-debug.apk`, `21.79 MB`)**.
+
 ## Session 4 (2026-12-17)
 
 ### Done
