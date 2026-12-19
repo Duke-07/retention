@@ -1,7 +1,34 @@
 # Turbo Jam (formerly Jam Out) — Progress Log
 
 Repo: `https://github.com/Duke-07/retention`
-Spec: `Antigravity_Game_Build_Guide.pdf` (Part 2: Jam Puzzle) + Complete 3D Kids Redesign (`Created by Zoomify Studios`)
+Spec: `Antigravity_Game_Build_Guide.pdf` (Part 2: Jam Puzzle) + Premium 3D Indian Parking Puzzle Upgrade (`A Game by Zoomify Studios`)
+
+## Session 7 (2026-12-19)
+
+### Done
+- **Premium 3D Indian Parking Facility & Surrounding City (`d0e4167`):**
+  - Replaced checkerboard tiles with a realistic **elevated diagonal 3D/isometric parking lot** (`49°, -18°` camera with smooth `0.42s` intro glide) featuring procedural concrete & hex-paver lot textures, crisp white/yellow parking bay markings, directional floor arrows, striped yellow/black curb bumpers, raised red/white toll boom gates, 4-lane charcoal asphalt perimeter roads with double yellow lines/crosswalks/chevrons, raised sidewalk city blocks, multi-story window-lit buildings, lush trees, street lamps, and harbor shipping crates/boats.
+- **12 Detailed Original Indian 3D Vehicle Models (`Vehicle.cs`, `MainMenu.cs`):**
+  - Implemented 12 distinct glossy 3D models (zero unauthorized logos): *Thar 4x4, Fortuner SUV, Scorpio SUV, XUV700 SUV, Nexon Compact, Swift Hatch, Creta SUV, Luxury Sedan, Indian Truck (decorated highway crown & painted cargo box), Indian Tractor (oversized rear wheels, exhaust chimney, canopy), Pickup Truck (open slatted cargo bed), and Sports Car (twin racing stripes)*.
+  - Upgraded static blockers to molded red highway plastic barriers (or street cow in Street theme) and expanded the live 3D rotating Garage showroom to all **12/12** categories.
+- **Move Counter Fix, Tap+Drag Controls & Coin Economy (`GameManager.cs`, `TapInput.cs`, `LevelDifficulty.cs`):**
+  - Fixed the wrong-move bug: every movement attempt (both valid exits and wrong/blocked bumps) now deducts **1 move**, with an anti-double-count guard (`120ms`, reset immediately on `Undo`/`LoadLevel`), failing cleanly with `"OUT OF MOVES!"` at 0 moves.
+  - Added Coin-based purchasing for **Hints (`25c`)** and **Undos (`20c`)** when free charges run out, removed real-money UI clutter from Garage/Settings, and calibrated fairer move buffers across all 200 levels.
+- **Zoomify Studios Pop-Out Badge, Unmodified Logo & 3D UI Kit (`BootController.cs`, `ProceduralUiArt.cs`, `UiBuilderHelper.cs`, `HUD.cs`, `HomeScreen.cs`, `WinPopup.cs`, `SettingsPopup.cs`):**
+  - Built `"A Game by Zoomify Studios"` as a 3D gold-trimmed pop-out **UI text badge** (zero studio logo image, zero Unity branding) transitioning smoothly into the **original-color `TurboJam_Logo`** (`Color.white`, zero tint/filter) over a rotating sunburst glow.
+  - Added tactile extruded 3D buttons/pills/circular icon buttons (Pause, Settings), bespoke **3D metallic golden coin sprite** with star crest, flying coin-collect burst animation, and floating `"WOW!"`/`"NICE!"` exit pop badges.
+
+### Verified
+- Unity PlayMode suite (`unity test . --mode PlayMode`): **PASS `5/5`** (`0` failures, `0` skipped, `23.32s`):
+  - `FirstLaunchFlow_StudioBadge_LogoColors_Welcome_Profile_And_Settings`
+  - `ParkingEnvironment_12IndianVehicles_Garage_And_PauseFlow`
+  - `Gameplay_WrongMoveDeducts_UndoRefunds_CoinHint_WinStars_And_NextLevel`
+  - `Gameplay_OutOfMoves_And_OutOfTime_TriggerLosePopup`
+  - `All200Levels_VerifySolvableBalancedLimitsAnd4Worlds`
+- Android APK Build (`BuildScript.BuildAndroidApk`): **PASS (`22.46 MB` / `23,549,099` bytes; `com.zoomifystudios.turbojam`, `Turbo Jam`, `minSdkVersion='26'`, valid `apksigner` cert)**.
+- Auto-saved & SHA-256 verified on both Desktops (`5E06AD8C11CA5EA43C6C77B719BB9DFCC759D5B6C97FADC2FFC4C81415F3EA3A`):
+  - `C:\Users\aarya\OneDrive\Desktop\TurboJam.apk`
+  - `C:\Users\aarya\Desktop\TurboJam.apk`
 
 ## Session 6 (2026-12-19)
 
