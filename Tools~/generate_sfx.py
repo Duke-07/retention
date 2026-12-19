@@ -286,9 +286,34 @@ def main() -> None:
             shimmer=True,
         ),
     )
+    write_wav(
+        os.path.join(out_dir, "star.wav"),
+        synth_sequence(
+            [
+                (1046.50, 0.00, 0.14),
+                (1318.51, 0.04, 0.24),
+                (1567.98, 0.08, 0.30),
+            ],
+            amp=0.42,
+            shimmer=True,
+        ),
+    )
+    write_wav(
+        os.path.join(out_dir, "unlock.wav"),
+        synth_sequence(
+            [
+                (783.99, 0.00, 0.12),
+                (987.77, 0.06, 0.14),
+                (1174.66, 0.12, 0.16),
+                (1567.98, 0.18, 0.38),
+            ],
+            amp=0.40,
+            shimmer=True,
+        ),
+    )
     write_wav(os.path.join(out_dir, "lose.wav"), synth_lose())
     write_wav(os.path.join(out_dir, "bgm.wav"), synth_bgm_loop())
-    print(f"Generated 11 fun arcade SFX + BGM WAV files in {out_dir}")
+    print(f"Generated 13 fun arcade SFX + BGM WAV files in {out_dir}")
 
 
 if __name__ == "__main__":
