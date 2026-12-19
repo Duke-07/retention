@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build.Reporting;
@@ -14,14 +15,22 @@ namespace JamOut.Editor
             "Assets/_Game/Scenes/Game.unity"
         };
 
+        private const string BuildApkPath = "Builds/JamOut-debug.apk";
+        private const string DesktopApkFileName = "TurboJam.apk";
+
+        [MenuItem("Turbo Jam/Build/Android APK (Auto-Save to Desktop)")]
         [MenuItem("Jam Out/Build/Android Debug APK")]
         public static void BuildAndroidApk()
         {
             EnsureBuildsDirectory();
             EditorUserBuildSettings.buildAppBundle = false;
-            Build("Builds/JamOut-debug.apk", BuildOptions.CompressWithLz4HC);
+            if (Build(BuildApkPath, BuildOptions.CompressWithLz4HC))
+            {
+                CopyApkToDesktopLocations(BuildApkPath);
+            }
         }
 
+        [MenuItem("Turbo Jam/Build/Android Release AAB")]
         [MenuItem("Jam Out/Build/Android Release AAB")]
         public static void BuildAndroidAab()
         {
@@ -48,7 +57,43 @@ namespace JamOut.Editor
             PlayerSettings.Android.keyaliasName = keyAlias;
             PlayerSettings.Android.keyaliasPass = keyPass;
 
-            Build("Builds/JamOut-release.aab", BuildOptions.CompressWithLz4HC);
+            Build("Builds/TurboJam-release.aab", BuildOptions.CompressWithLz4HC);
+        }
+
+        private static void CopyApkToDesktopLocations(string sourceApkPath)
+        {
+            if (!File.Exists(sourceApkPath)) return;
+
+            var targets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            string specialDesktop = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+            if (!string.IsNullOrEmpty(specialDesktop) && Directory.Exists(specialDesktop))
+            {
+                targets.Add(specialDesktop);
+            }
+
+            string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            if (!string.IsNullOrEmpty(userProfile))
+            {
+                string localDesktop = Path.Combine(userProfile, "Desktop");
+                if (Directory.Exists(localDesktop)) targets.Add(localDesktop);
+
+                string oneDriveDesktop = Path.Combine(userProfile, "OneDrive", "Desktop");
+                if (Directory.Exists(oneDriveDesktop)) targets.Add(oneDriveDesktop);
+            }
+
+            foreach (string desktopDir in targets)
+            {
+                try
+                {
+                    string destPath = Path.Combine(desktopDir, DesktopApkFileName);
+                    File.Copy(sourceApkPath, destPath, true);
+                    Debug.Log($"[BuildScript] Copied APK to Desktop: {destPath}");
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogWarning($"[BuildScript] Could not copy APK to {desktopDir}: {ex.Message}");
+                }
+            }
         }
 
         private static void EnsureBuildsDirectory()
@@ -59,7 +104,7 @@ namespace JamOut.Editor
             }
         }
 
-        private static void Build(string path, BuildOptions options)
+        private static bool Build(string path, BuildOptions options)
         {
             var opts = new BuildPlayerOptions
             {
@@ -77,11 +122,11 @@ namespace JamOut.Editor
                 {
                     EditorApplication.Exit(1);
                 }
+                return false;
             }
-            else
-            {
-                Debug.Log($"[BuildScript] Build succeeded: {path} ({report.summary.totalSize / (1024f * 1024f):F2} MB)");
-            }
+
+            Debug.Log($"[BuildScript] Build succeeded: {path} ({report.summary.totalSize / (1024f * 1024f):F2} MB)");
+            return true;
         }
     }
 }
