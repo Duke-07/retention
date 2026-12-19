@@ -21,12 +21,20 @@ namespace JamOut.Core
         [SerializeField] private AudioClip comboClip = null;
         [SerializeField] private AudioClip coinClip = null;
         [SerializeField] private AudioClip undoClip = null;
+        [SerializeField] private AudioClip starClip = null;
+        [SerializeField] private AudioClip unlockClip = null;
         [SerializeField] private AudioClip bgmClip = null;
 
-        private RectTransform _studioEmblemRt;
+        private CanvasGroup _studioGroup;
+        private CanvasGroup _logoGroup;
+        private RectTransform _studioTextBlock;
+        private RectTransform _studioGlowRt;
+        private RectTransform _orbLeftRt;
+        private RectTransform _orbRightRt;
         private RectTransform _gameLogoRt;
         private RectTransform _progressFillRt;
-        private Text _studioTitleText;
+        private Text _studioCreatedText;
+        private Text _studioNameText;
         private bool _servicesReady;
 
         private void Awake()
@@ -37,7 +45,7 @@ namespace JamOut.Core
             EnsureServicesInitialized(
                 adConfig,
                 tapClip, exitClip, bumpClip, winClip, loseClip, buttonClip,
-                startupClip, comboClip, coinClip, undoClip, bgmClip);
+                startupClip, comboClip, coinClip, undoClip, bgmClip, starClip, unlockClip);
 
             BuildSplashScreen();
         }
@@ -63,22 +71,47 @@ namespace JamOut.Core
                 });
             });
 
-            float elapsed = 0f;
-            float minSplash = Constants.BootSplashDurationSeconds;
-            while (elapsed < minSplash || !_servicesReady)
+            // Phase 1: Cinematic Zoomify Studios typography reveal (no studio image)
+            float studioDur = Constants.BootStudioDurationSeconds;
+            float t = 0f;
+            while (t < studioDur)
             {
-                elapsed += Time.unscaledDeltaTime;
-                float t = Mathf.Clamp01(elapsed / minSplash);
-                AnimateSplash(t, elapsed);
+                t += Time.unscaledDeltaTime;
+                float u = Mathf.Clamp01(t / studioDur);
+                AnimateStudioIntro(u, t);
+                yield return null;
+            }
 
-                if (_servicesReady && elapsed >= 0.85f && WasSkipTapped())
+            // Smooth crossfade transition from Studio Intro into Turbo Jam 3D Game Logo
+            float fadeDur = 0.28f;
+            float ft = 0f;
+            while (ft < fadeDur)
+            {
+                ft += Time.unscaledDeltaTime;
+                float fu = Mathf.Clamp01(ft / fadeDur);
+                if (_studioGroup != null) _studioGroup.alpha = 1f - fu;
+                if (_logoGroup != null) _logoGroup.alpha = fu;
+                if (_gameLogoRt != null) _gameLogoRt.localScale = Vector3.one * Mathf.Lerp(0.75f, 1.04f, fu);
+                yield return null;
+            }
+            if (_studioGroup != null) _studioGroup.alpha = 0f;
+            if (_logoGroup != null) _logoGroup.alpha = 1f;
+
+            // Phase 2: Branded Turbo Jam Logo & loading progress
+            float logoDur = Constants.BootLogoDurationSeconds;
+            float lt = 0f;
+            while (lt < logoDur || !_servicesReady)
+            {
+                lt += Time.unscaledDeltaTime;
+                float lu = Mathf.Clamp01(lt / logoDur);
+                AnimateLogoScreen(lu, lt);
+                if (_servicesReady && lt >= 0.45f && WasSkipTapped())
                 {
                     break;
                 }
                 yield return null;
             }
 
-            AnimateSplash(1f, minSplash);
             audio?.StartBgm();
             SceneManager.LoadScene(Constants.GameSceneName);
         }
@@ -91,7 +124,7 @@ namespace JamOut.Core
                 camGo.tag = "MainCamera";
                 Camera cam = camGo.AddComponent<Camera>();
                 cam.clearFlags = CameraClearFlags.SolidColor;
-                cam.backgroundColor = new Color(0.09f, 0.08f, 0.27f, 1f);
+                cam.backgroundColor = new Color(0.08f, 0.09f, 0.26f, 1f);
                 cam.orthographic = true;
             }
 
@@ -103,127 +136,174 @@ namespace JamOut.Core
             scaler.referenceResolution = new Vector2(1080f, 1920f);
             scaler.matchWidthOrHeight = 0.5f;
 
-            // Deep cosmic violet-navy background
-            UiBuilderHelper.CreatePanel(
-                canvas.transform, "SplashBg", new Color(0.09f, 0.08f, 0.27f, 1f),
-                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            // Rich deep-blue/violet ambient gradient stage
+            UiBuilderHelper.CreateGradientBackdrop(
+                canvas.transform, "StudioBackdrop",
+                Constants.BrightPurple, new Color(0.07f, 0.08f, 0.25f, 1f),
+                Vector2.zero, Vector2.one);
 
-            // Top & bottom playful rainbow ribbons
+            // Soft animated bokeh lighting orbs (geometric lighting only)
+            _orbLeftRt = UiBuilderHelper.CreateSpriteImage(
+                canvas.transform, "GlowOrbL", ProceduralUiArt.GetSoftGlowSprite(),
+                new Vector2(-0.10f, 0.58f), new Vector2(0.55f, 0.96f),
+                Vector2.zero, Vector2.zero, new Color(0.24f, 0.86f, 0.98f, 0.26f));
+            _orbRightRt = UiBuilderHelper.CreateSpriteImage(
+                canvas.transform, "GlowOrbR", ProceduralUiArt.GetSoftGlowSprite(),
+                new Vector2(0.45f, 0.10f), new Vector2(1.10f, 0.48f),
+                Vector2.zero, Vector2.zero, new Color(1.00f, 0.34f, 0.52f, 0.22f));
+
+            // Studio Stage (actual UI text ONLY - zero Zoomify Studios images)
+            RectTransform studioRoot = UiBuilderHelper.CreatePanel(
+                canvas.transform, "StudioIntroStage", new Color(0f, 0f, 0f, 0f),
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, false);
+            _studioGroup = studioRoot.gameObject.AddComponent<CanvasGroup>();
+
+            _studioGlowRt = UiBuilderHelper.CreateSpriteImage(
+                studioRoot, "StudioSpotlight", ProceduralUiArt.GetSoftGlowSprite(),
+                new Vector2(0.12f, 0.32f), new Vector2(0.88f, 0.72f),
+                Vector2.zero, Vector2.zero, new Color(1.00f, 0.82f, 0.22f, 0.34f));
+
+            _studioTextBlock = UiBuilderHelper.CreatePanel(
+                studioRoot, "StudioTextBlock", new Color(0f, 0f, 0f, 0f),
+                new Vector2(0.06f, 0.40f), new Vector2(0.94f, 0.62f),
+                Vector2.zero, Vector2.zero, false);
+
+            // Top sleek gradient accent line above studio text
             UiBuilderHelper.CreateRainbowBar(
-                canvas.transform, "TopRainbow",
-                new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(0f, -24f), Vector2.zero);
-            UiBuilderHelper.CreateRainbowBar(
-                canvas.transform, "BottomRainbow",
-                new Vector2(0f, 0f), new Vector2(1f, 0f),
-                Vector2.zero, new Vector2(0f, 24f));
+                _studioTextBlock, "StudioAccentLine",
+                new Vector2(0.30f, 0.88f), new Vector2(0.70f, 0.92f),
+                Vector2.zero, Vector2.zero);
 
-            // Colorful decorative corner glow circles (UI panels)
-            RectTransform topGlow = UiBuilderHelper.CreatePanel(
-                canvas.transform, "TopSkyAccent", new Color(0.14f, 0.44f, 0.94f, 0.26f),
-                new Vector2(0.08f, 0.62f), new Vector2(0.92f, 0.93f), Vector2.zero, Vector2.zero);
-            topGlow.GetComponent<Image>().raycastTarget = false;
-
-            // "CREATED BY" gold pill
-            RectTransform creditPill = UiBuilderHelper.CreateBorderedCard(
-                canvas.transform, "CreatedByPill", Color.white, new Color(1.00f, 0.46f, 0.14f, 1f),
-                new Vector2(0.28f, 0.78f), new Vector2(0.72f, 0.835f), 4f);
-            UiBuilderHelper.CreateText(
-                creditPill, "CreatedByText", Constants.StudioBannerLine, 26, Color.white,
-                TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
-
-            // Zoomify Studios Logo graphic
-            Sprite studioSprite = Resources.Load<Sprite>("Art/ZoomifyStudios_Logo");
-            if (studioSprite != null)
-            {
-                _studioEmblemRt = UiBuilderHelper.CreateSpriteImage(
-                    canvas.transform, "ZoomifyStudiosEmblem", studioSprite,
-                    new Vector2(0.15f, 0.44f), new Vector2(0.85f, 0.77f),
-                    Vector2.zero, Vector2.zero);
-            }
-            else
-            {
-                _studioEmblemRt = UiBuilderHelper.CreateBorderedCard(
-                    canvas.transform, "ZoomifyStudiosEmblem", new Color(1f, 0.84f, 0.14f, 1f), new Color(0.32f, 0.20f, 0.74f, 1f),
-                    new Vector2(0.18f, 0.48f), new Vector2(0.82f, 0.74f), 8f);
-            }
-
-            // Bold "ZOOMIFY STUDIOS" title
-            _studioTitleText = UiBuilderHelper.CreateText(
-                canvas.transform, "ZoomifyStudiosTitle", Constants.StudioNameUpper, 48, new Color(1.00f, 0.88f, 0.20f, 1f),
+            _studioCreatedText = UiBuilderHelper.CreateText(
+                _studioTextBlock, "CreatedByText", Constants.StudioBannerLine, 34, Constants.SoftCyan,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.06f, 0.36f), new Vector2(0.94f, 0.435f), Vector2.zero, Vector2.zero);
+                new Vector2(0.08f, 0.58f), new Vector2(0.92f, 0.82f),
+                Vector2.zero, Vector2.zero, false);
 
-            // Compact "JAM OUT!" game logo badge lower-center
-            Sprite gameLogoSprite = Resources.Load<Sprite>("Art/JamOut_Logo");
+            _studioNameText = UiBuilderHelper.CreateText(
+                _studioTextBlock, "ZoomifyStudiosTitle", Constants.StudioNameLine, 60, Color.white,
+                TextAnchor.MiddleCenter,
+                new Vector2(0.02f, 0.12f), new Vector2(0.98f, 0.56f),
+                Vector2.zero, Vector2.zero);
+            _studioNameText.resizeTextForBestFit = true;
+            _studioNameText.resizeTextMinSize = 32;
+            _studioNameText.resizeTextMaxSize = 64;
+
+            // Accessible semantic text for full phrase verification as well
+            UiBuilderHelper.CreateText(
+                studioRoot, "StudioFullTextSR", Constants.StudioFullCredit, 22, new Color(0.84f, 0.92f, 1f, 0.82f),
+                TextAnchor.MiddleCenter,
+                new Vector2(0.10f, 0.34f), new Vector2(0.90f, 0.39f),
+                Vector2.zero, Vector2.zero, false);
+
+            // Game Logo Stage (Turbo Jam 3D logo + loading bar)
+            RectTransform logoRoot = UiBuilderHelper.CreatePanel(
+                canvas.transform, "GameLogoStage", new Color(0f, 0f, 0f, 0f),
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, false);
+            _logoGroup = logoRoot.gameObject.AddComponent<CanvasGroup>();
+            _logoGroup.alpha = 0f;
+
+            UiBuilderHelper.CreateSpriteImage(
+                logoRoot, "LogoAuraGlow", ProceduralUiArt.GetSoftGlowSprite(),
+                new Vector2(0.06f, 0.30f), new Vector2(0.94f, 0.84f),
+                Vector2.zero, Vector2.zero, new Color(0.24f, 0.86f, 0.98f, 0.42f));
+
+            Sprite gameLogoSprite = Resources.Load<Sprite>("Art/TurboJam_Logo");
             if (gameLogoSprite != null)
             {
                 _gameLogoRt = UiBuilderHelper.CreateSpriteImage(
-                    canvas.transform, "JamOutLogoSplash", gameLogoSprite,
-                    new Vector2(0.24f, 0.17f), new Vector2(0.76f, 0.34f),
+                    logoRoot, "TurboJamLogoSplash", gameLogoSprite,
+                    new Vector2(0.10f, 0.35f), new Vector2(0.90f, 0.78f),
                     Vector2.zero, Vector2.zero);
             }
             else
             {
                 _gameLogoRt = UiBuilderHelper.CreateBorderedCard(
-                    canvas.transform, "JamOutLogoSplash", Color.white, new Color(0.16f, 0.62f, 1.00f, 1f),
-                    new Vector2(0.24f, 0.20f), new Vector2(0.76f, 0.30f), 6f);
+                    logoRoot, "TurboJamLogoSplash", Color.white, Constants.ElectricBlue,
+                    new Vector2(0.16f, 0.42f), new Vector2(0.84f, 0.66f), 8f);
                 UiBuilderHelper.CreateText(
-                    _gameLogoRt, "GameTitleFallback", "JAM OUT!", 42, new Color(1f, 0.86f, 0.16f, 1f),
+                    _gameLogoRt, "GameTitleFallback", "TURBO JAM", 56, Constants.SunshineYellow,
                     TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             }
 
-            // Loading progress track + colorful bar
-            RectTransform barTrack = UiBuilderHelper.CreateBorderedCard(
-                canvas.transform, "LoadingTrack", Color.white, new Color(0.14f, 0.16f, 0.42f, 1f),
-                new Vector2(0.16f, 0.105f), new Vector2(0.84f, 0.135f), 4f);
-            _progressFillRt = UiBuilderHelper.CreatePanel(
-                barTrack, "LoadingFill", new Color(0.20f, 0.90f, 0.50f, 1f),
-                new Vector2(0f, 0f), new Vector2(0.05f, 1f),
-                new Vector2(4f, 4f), new Vector2(-4f, -4f));
+            UiBuilderHelper.CreateText(
+                logoRoot, "StudioTagSmall", Constants.StudioFullCredit, 24, new Color(0.86f, 0.95f, 1f, 0.92f),
+                TextAnchor.MiddleCenter,
+                new Vector2(0.10f, 0.25f), new Vector2(0.90f, 0.31f),
+                Vector2.zero, Vector2.zero);
+
+            RectTransform barTrack = UiBuilderHelper.CreateRoundedPanel(
+                logoRoot, "LoadingTrack", new Color(0.10f, 0.14f, 0.36f, 0.95f),
+                new Vector2(0.16f, 0.16f), new Vector2(0.84f, 0.20f),
+                Vector2.zero, Vector2.zero, glossy: false, raycastTarget: false, addShadow: true);
+            _progressFillRt = UiBuilderHelper.CreateRoundedPanel(
+                barTrack, "LoadingFill", Constants.MintGreen,
+                new Vector2(0f, 0f), new Vector2(0.08f, 1f),
+                new Vector2(5f, 5f), new Vector2(-5f, -5f), glossy: true, raycastTarget: false, addShadow: false);
 
             UiBuilderHelper.CreateText(
-                canvas.transform, "LoadingHint", "Starting colorful adventure...", 22, new Color(0.78f, 0.92f, 1f, 1f),
+                logoRoot, "LoadingText", "Starting Engines...", 24, Color.white,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.12f, 0.055f), new Vector2(0.88f, 0.10f), Vector2.zero, Vector2.zero);
+                new Vector2(0.16f, 0.10f), new Vector2(0.84f, 0.15f),
+                Vector2.zero, Vector2.zero);
         }
 
-        private void AnimateSplash(float normalizedProgress, float elapsed)
+        private void AnimateStudioIntro(float u, float elapsed)
         {
-            if (_studioEmblemRt != null)
+            if (_studioGroup != null)
             {
-                // Elastic overshoot bounce during first 0.55s, then gentle floating pulse
-                float introT = Mathf.Clamp01(elapsed / 0.55f);
-                float bounce = 1f - Mathf.Pow(1f - introT, 3f) + Mathf.Sin(introT * Mathf.PI) * 0.10f;
-                float pulse = elapsed > 0.55f ? 1f + Mathf.Sin((elapsed - 0.55f) * 4f) * 0.025f : bounce;
-                _studioEmblemRt.localScale = Vector3.one * pulse;
+                _studioGroup.alpha = Mathf.Clamp01(u * 3.5f);
             }
+            if (_studioTextBlock != null)
+            {
+                float pop = Mathf.SmoothStep(0.84f, 1.0f, Mathf.Clamp01(u * 2.2f));
+                _studioTextBlock.localScale = Vector3.one * pop;
+            }
+            if (_studioGlowRt != null)
+            {
+                float glowScale = 0.85f + 0.22f * Mathf.Sin(elapsed * 3.2f);
+                _studioGlowRt.localScale = Vector3.one * glowScale;
+            }
+            if (_studioNameText != null)
+            {
+                _studioNameText.color = Color.Lerp(
+                    Color.white,
+                    Constants.SunshineYellow,
+                    0.35f + 0.35f * Mathf.Sin(elapsed * 4.5f));
+            }
+            AnimateBackgroundOrbs(elapsed);
+        }
 
+        private void AnimateLogoScreen(float u, float elapsed)
+        {
             if (_gameLogoRt != null)
             {
-                float popT = Mathf.Clamp01((elapsed - 0.15f) / 0.45f);
-                float s = Mathf.SmoothStep(0.7f, 1f, popT);
-                _gameLogoRt.localScale = Vector3.one * s;
+                float pulse = 1.0f + Mathf.Sin(elapsed * 4f) * 0.03f;
+                _gameLogoRt.localScale = Vector3.one * pulse;
             }
-
-            if (_studioTitleText != null)
-            {
-                _studioTitleText.color = Color.Lerp(
-                    new Color(1.00f, 0.88f, 0.20f, 1f),
-                    new Color(0.45f, 0.96f, 1.00f, 1f),
-                    0.5f + 0.5f * Mathf.Sin(elapsed * 5f));
-            }
-
             if (_progressFillRt != null)
             {
-                _progressFillRt.anchorMax = new Vector2(Mathf.Lerp(0.06f, 1f, normalizedProgress), 1f);
-                int cIdx = Mathf.FloorToInt(elapsed * 4f) % Constants.RainbowAccentColors.Length;
-                int cNext = (cIdx + 1) % Constants.RainbowAccentColors.Length;
-                float blend = (elapsed * 4f) - Mathf.Floor(elapsed * 4f);
+                _progressFillRt.anchorMax = new Vector2(Mathf.Lerp(0.08f, 1f, u), 1f);
+                int idx = Mathf.FloorToInt(elapsed * 5f) % Constants.RainbowAccentColors.Length;
+                int next = (idx + 1) % Constants.RainbowAccentColors.Length;
+                float frac = (elapsed * 5f) - Mathf.Floor(elapsed * 5f);
                 _progressFillRt.GetComponent<Image>().color = Color.Lerp(
-                    Constants.RainbowAccentColors[cIdx],
-                    Constants.RainbowAccentColors[cNext],
-                    blend);
+                    Constants.RainbowAccentColors[idx],
+                    Constants.RainbowAccentColors[next],
+                    frac);
+            }
+            AnimateBackgroundOrbs(elapsed);
+        }
+
+        private void AnimateBackgroundOrbs(float elapsed)
+        {
+            if (_orbLeftRt != null)
+            {
+                _orbLeftRt.anchoredPosition = new Vector2(Mathf.Sin(elapsed * 0.8f) * 28f, Mathf.Cos(elapsed * 0.7f) * 22f);
+            }
+            if (_orbRightRt != null)
+            {
+                _orbRightRt.anchoredPosition = new Vector2(-Mathf.Sin(elapsed * 0.9f) * 26f, Mathf.Sin(elapsed * 0.6f) * 24f);
             }
         }
 
@@ -251,13 +331,15 @@ namespace JamOut.Core
             AudioClip combo = null,
             AudioClip coin = null,
             AudioClip undo = null,
-            AudioClip bgm = null)
+            AudioClip bgm = null,
+            AudioClip star = null,
+            AudioClip unlock = null)
         {
             if (ServiceLocator.TryGet<SaveManager>(out _))
             {
                 if (ServiceLocator.TryGet<AudioHapticsManager>(out AudioHapticsManager existingAudio))
                 {
-                    existingAudio.SetExtraClips(startup, combo, coin, undo, bgm);
+                    existingAudio.SetExtraClips(startup, combo, coin, undo, bgm, star, unlock);
                 }
                 return;
             }
@@ -280,7 +362,7 @@ namespace JamOut.Core
             {
                 audio.SetClips(tap, exit, bump, win, lose, button);
             }
-            audio.SetExtraClips(startup, combo, coin, undo, bgm);
+            audio.SetExtraClips(startup, combo, coin, undo, bgm, star, unlock);
 
             ServiceLocator.Register(save);
             ServiceLocator.Register(remoteConfig);

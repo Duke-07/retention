@@ -27,30 +27,26 @@ namespace JamOut.Editor
             AssignBuildSettings();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[JamOutProjectSetup] Applied G4 settings, icons/art, audio imports, and generated Boot & Game scenes.");
+            Debug.Log("[JamOutProjectSetup] Applied Turbo Jam settings, icons/art, audio imports, and generated Boot & Game scenes.");
         }
 
         private static void ApplyProjectSettings()
         {
-            // G4: Force Text & Visible Meta Files
             EditorSettings.serializationMode = SerializationMode.ForceText;
             VersionControlSettings.mode = "Visible Meta Files";
 
-            // G4: Company, Product, Package
             PlayerSettings.companyName = Constants.CompanyName;
             PlayerSettings.productName = Constants.GameTitle;
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, Constants.PackageName);
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.iOS, Constants.PackageName);
-            PlayerSettings.SplashScreen.backgroundColor = new Color(0.09f, 0.08f, 0.27f, 1f);
+            PlayerSettings.SplashScreen.backgroundColor = new Color(0.08f, 0.09f, 0.26f, 1f);
 
-            // G4: Portrait only
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
             PlayerSettings.allowedAutorotateToPortrait = true;
             PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
             PlayerSettings.allowedAutorotateToLandscapeLeft = false;
             PlayerSettings.allowedAutorotateToLandscapeRight = false;
 
-            // G4 & Optimal APK Size: Android IL2CPP, ARM64, High Stripping
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
@@ -59,7 +55,6 @@ namespace JamOut.Editor
             PlayerSettings.stripEngineCode = true;
             PlayerSettings.Android.minifyRelease = true;
 
-            // G4: Disable realtime shadows for mobile hyper-casual performance
             for (int i = 0; i < QualitySettings.names.Length; i++)
             {
                 QualitySettings.SetQualityLevel(i, false);
@@ -70,12 +65,10 @@ namespace JamOut.Editor
 
         private static void OptimizeArtImports()
         {
-            ConfigureTexture("Assets/_Game/Art/JamOut_Icon.png", TextureImporterType.Default, 512, 75, false);
-            ConfigureTexture("Assets/_Game/Resources/Art/ZoomifyStudios_Logo.png", TextureImporterType.Sprite, 512, 75, true);
-            ConfigureTexture("Assets/_Game/Resources/Art/JamOut_Logo.png", TextureImporterType.Sprite, 512, 75, true);
-            AssetDatabase.ImportAsset("Assets/_Game/Art/JamOut_Icon.png", ImportAssetOptions.ForceUpdate);
-            AssetDatabase.ImportAsset("Assets/_Game/Resources/Art/ZoomifyStudios_Logo.png", ImportAssetOptions.ForceUpdate);
-            AssetDatabase.ImportAsset("Assets/_Game/Resources/Art/JamOut_Logo.png", ImportAssetOptions.ForceUpdate);
+            ConfigureTexture("Assets/_Game/Art/TurboJam_Icon.png", TextureImporterType.Default, 512, 75, false);
+            ConfigureTexture("Assets/_Game/Resources/Art/TurboJam_Logo.png", TextureImporterType.Sprite, 512, 75, true);
+            AssetDatabase.ImportAsset("Assets/_Game/Art/TurboJam_Icon.png", ImportAssetOptions.ForceUpdate);
+            AssetDatabase.ImportAsset("Assets/_Game/Resources/Art/TurboJam_Logo.png", ImportAssetOptions.ForceUpdate);
         }
 
         private static void ConfigureTexture(string assetPath, TextureImporterType type, int maxSize, int crunchQuality, bool isSprite)
@@ -98,7 +91,7 @@ namespace JamOut.Editor
 
         private static void ApplyAppIcons()
         {
-            Texture2D iconTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/JamOut_Icon.png");
+            Texture2D iconTex = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_Game/Art/TurboJam_Icon.png");
             if (iconTex == null) return;
 
             SetIconsForTarget(NamedBuildTarget.Unknown, IconKind.Application, iconTex);
@@ -131,6 +124,8 @@ namespace JamOut.Editor
                 "Assets/_Game/Audio/combo.wav",
                 "Assets/_Game/Audio/coin.wav",
                 "Assets/_Game/Audio/undo.wav",
+                "Assets/_Game/Audio/star.wav",
+                "Assets/_Game/Audio/unlock.wav",
             };
             foreach (string path in sfxFiles)
             {
@@ -163,7 +158,7 @@ namespace JamOut.Editor
                 mat =>
                 {
                     mat.enableInstancing = true;
-                    if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.58f);
+                    if (mat.HasProperty("_Smoothness")) mat.SetFloat("_Smoothness", 0.68f);
                 });
 
             CreateOrUpdateMaterial(
@@ -229,7 +224,7 @@ namespace JamOut.Editor
             camGo.tag = "MainCamera";
             Camera cam = camGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.09f, 0.08f, 0.27f, 1f);
+            cam.backgroundColor = new Color(0.08f, 0.09f, 0.26f, 1f);
             cam.orthographic = true;
             camGo.AddComponent<AudioListener>();
 
@@ -255,8 +250,8 @@ namespace JamOut.Editor
             var lightGo = new GameObject("Directional Light");
             Light l = lightGo.AddComponent<Light>();
             l.type = LightType.Directional;
-            l.color = new Color(1.00f, 0.97f, 0.90f, 1f);
-            l.intensity = 1.25f;
+            l.color = new Color(1.00f, 0.97f, 0.92f, 1f);
+            l.intensity = 1.28f;
             l.shadows = LightShadows.None;
             lightGo.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
 
@@ -303,6 +298,8 @@ namespace JamOut.Editor
             SetClip(so, "comboClip", "Assets/_Game/Audio/combo.wav");
             SetClip(so, "coinClip", "Assets/_Game/Audio/coin.wav");
             SetClip(so, "undoClip", "Assets/_Game/Audio/undo.wav");
+            SetClip(so, "starClip", "Assets/_Game/Audio/star.wav");
+            SetClip(so, "unlockClip", "Assets/_Game/Audio/unlock.wav");
             SetClip(so, "bgmClip", "Assets/_Game/Audio/bgm.wav");
         }
 

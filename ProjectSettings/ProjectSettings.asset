@@ -13,10 +13,10 @@ PlayerSettings:
   useOnDemandResources: 0
   accelerometerFrequency: 60
   companyName: Zoomify Studios
-  productName: Jam Out
+  productName: Turbo Jam
   defaultCursor: {fileID: 0}
   cursorHotspot: {x: 0, y: 0}
-  m_SplashScreenBackgroundColor: {r: 0.09, g: 0.08, b: 0.27, a: 1}
+  m_SplashScreenBackgroundColor: {r: 0.08, g: 0.09, b: 0.26, a: 1}
   m_ShowUnitySplashScreen: 1
   m_ShowUnitySplashLogo: 1
   m_SplashScreenOverlayOpacity: 1
@@ -170,9 +170,9 @@ PlayerSettings:
   androidMaxAspectRatio: 2.1
   androidMinAspectRatio: 1
   applicationIdentifier:
-    Android: com.nimbic.jamout
+    Android: com.zoomifystudios.turbojam
     Standalone: com.nimbic.jamout
-    iPhone: com.nimbic.jamout
+    iPhone: com.zoomifystudios.turbojam
     tvOS: com.nimbic.jamout
   buildNumber:
     Standalone: 0
@@ -305,7 +305,7 @@ PlayerSettings:
   - m_BuildTarget: 
     m_Icons:
     - serializedVersion: 2
-      m_Icon: {fileID: 2800000, guid: 94637fe64a009d14ea2f2e58214b3321, type: 3}
+      m_Icon: {fileID: 2800000, guid: aa72c6f8304889d4d83cac1980f81fb3, type: 3}
       m_Width: 128
       m_Height: 128
       m_Kind: 0
@@ -410,37 +410,43 @@ PlayerSettings:
   - m_BuildTarget: Android
     m_Icons:
     - m_Textures:
-      - {fileID: 2800000, guid: 94637fe64a009d14ea2f2e58214b3321, type: 3}
+      - {fileID: 2800000, guid: aa72c6f8304889d4d83cac1980f81fb3, type: 3}
+      - {fileID: 0}
       m_Width: 432
       m_Height: 432
       m_Kind: 2
       m_SubKind: 
     - m_Textures:
-      - {fileID: 2800000, guid: 94637fe64a009d14ea2f2e58214b3321, type: 3}
+      - {fileID: 2800000, guid: aa72c6f8304889d4d83cac1980f81fb3, type: 3}
+      - {fileID: 0}
       m_Width: 324
       m_Height: 324
       m_Kind: 2
       m_SubKind: 
     - m_Textures:
-      - {fileID: 2800000, guid: 94637fe64a009d14ea2f2e58214b3321, type: 3}
+      - {fileID: 2800000, guid: aa72c6f8304889d4d83cac1980f81fb3, type: 3}
+      - {fileID: 0}
       m_Width: 216
       m_Height: 216
       m_Kind: 2
       m_SubKind: 
     - m_Textures:
-      - {fileID: 2800000, guid: 94637fe64a009d14ea2f2e58214b3321, type: 3}
+      - {fileID: 2800000, guid: aa72c6f8304889d4d83cac1980f81fb3, type: 3}
+      - {fileID: 0}
       m_Width: 162
       m_Height: 162
       m_Kind: 2
       m_SubKind: 
     - m_Textures:
-      - {fileID: 2800000, guid: 94637fe64a009d14ea2f2e58214b3321, type: 3}
+      - {fileID: 2800000, guid: aa72c6f8304889d4d83cac1980f81fb3, type: 3}
+      - {fileID: 0}
       m_Width: 108
       m_Height: 108
       m_Kind: 2
       m_SubKind: 
     - m_Textures:
-      - {fileID: 2800000, guid: 94637fe64a009d14ea2f2e58214b3321, type: 3}
+      - {fileID: 2800000, guid: aa72c6f8304889d4d83cac1980f81fb3, type: 3}
+      - {fileID: 0}
       m_Width: 81
       m_Height: 81
       m_Kind: 2

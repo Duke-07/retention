@@ -4,7 +4,7 @@ namespace JamOut.Services
 {
     public sealed class AudioHapticsManager : MonoBehaviour
     {
-        [Header("Core Gameplay SFX (G9)")]
+        [Header("Core Gameplay SFX")]
         [SerializeField] private AudioClip tapClip;
         [SerializeField] private AudioClip exitClip;
         [SerializeField] private AudioClip bumpClip;
@@ -17,6 +17,8 @@ namespace JamOut.Services
         [SerializeField] private AudioClip comboClip;
         [SerializeField] private AudioClip coinClip;
         [SerializeField] private AudioClip undoClip;
+        [SerializeField] private AudioClip starClip;
+        [SerializeField] private AudioClip unlockClip;
         [SerializeField] private AudioClip bgmClip;
 
         private AudioSource _sfxSource;
@@ -71,12 +73,21 @@ namespace JamOut.Services
             buttonClip = button;
         }
 
-        public void SetExtraClips(AudioClip startup, AudioClip combo, AudioClip coin, AudioClip undo, AudioClip bgm)
+        public void SetExtraClips(
+            AudioClip startup,
+            AudioClip combo,
+            AudioClip coin,
+            AudioClip undo,
+            AudioClip bgm,
+            AudioClip star = null,
+            AudioClip unlock = null)
         {
             if (startup != null) startupClip = startup;
             if (combo != null) comboClip = combo;
             if (coin != null) coinClip = coin;
             if (undo != null) undoClip = undo;
+            if (star != null) starClip = star;
+            if (unlock != null) unlockClip = unlock;
             if (bgm != null)
             {
                 bgmClip = bgm;
@@ -87,7 +98,8 @@ namespace JamOut.Services
             }
         }
 
-        private bool SoundEnabled => _save == null || _save.Data.soundEnabled;
+        public bool SoundEnabled => _save == null || _save.Data.soundEnabled;
+        public bool MusicEnabled => _save == null || _save.Data.musicEnabled;
         private bool HapticsEnabled => _save == null || _save.Data.hapticsEnabled;
 
         public void PlayStartup()
@@ -127,7 +139,18 @@ namespace JamOut.Services
 
         public void PlayUndo()
         {
-            PlayOnSource(_chimeSource, undoClip, 1.0f, 0.88f);
+            PlayOnSource(_sfxSource, undoClip, 1.0f, 0.88f);
+        }
+
+        public void PlayStar(int starIndex)
+        {
+            float pitch = 0.95f + Mathf.Clamp(starIndex, 0, 3) * 0.12f;
+            PlayOnSource(_chimeSource, starClip != null ? starClip : coinClip, pitch, 0.88f);
+        }
+
+        public void PlayUnlock()
+        {
+            PlayOnSource(_chimeSource, unlockClip != null ? unlockClip : winClip, 1.0f, 0.90f);
         }
 
         public void PlayWin()
@@ -155,13 +178,18 @@ namespace JamOut.Services
             {
                 _bgmSource.clip = bgmClip;
             }
-            RefreshSoundState();
+            RefreshAudioSettings();
         }
 
         public void RefreshSoundState()
         {
+            RefreshAudioSettings();
+        }
+
+        public void RefreshAudioSettings()
+        {
             if (_bgmSource == null || bgmClip == null) return;
-            if (SoundEnabled)
+            if (MusicEnabled)
             {
                 if (!_bgmSource.isPlaying)
                 {
