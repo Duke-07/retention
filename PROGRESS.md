@@ -1,7 +1,39 @@
-# Jam Out — Progress Log
+# Turbo Jam (formerly Jam Out) — Progress Log
 
 Repo: `https://github.com/Duke-07/retention`
-Spec: `Antigravity_Game_Build_Guide.pdf` (Part 2: Jam Puzzle)
+Spec: `Antigravity_Game_Build_Guide.pdf` (Part 2: Jam Puzzle) + Complete 3D Kids Redesign (`Created by Zoomify Studios`)
+
+## Session 6 (2026-12-19)
+
+### Done
+- **Complete Rebrand & Studio Intro (`b0a4b9f`, `ae7755e`, `a35ead7`):**
+  - Renamed game to **`Turbo Jam`** (`com.zoomifystudios.turbojam`, `Zoomify Studios`).
+  - Generated 3D glossy logo [TurboJam_Logo.png](file:///d:/hyper%20casual%20game/Assets/_Game/Resources/Art/TurboJam_Logo.png) & diorama icon [TurboJam_Icon.png](file:///d:/hyper%20casual%20game/Assets/_Game/Art/TurboJam_Icon.png); removed all Zoomify Studios image assets per requirement.
+  - Built text-only cinematic **"Created by Zoomify Studios"** intro (`BootController.cs`) with gradient sky lighting, bokeh glow orbs, and smooth crossfade into the **Turbo Jam** 3D logo screen.
+- **First-Launch Onboarding, Top-Left Driver Profile, & Separate Settings:**
+  - Added `"Welcome, Driver!"` (`WelcomeScreen.cs`) on first launch with avatar badge picker, player name input, and `"START GAME"` CTA, saved locally in `turbojam_save.json` (skipped cleanly on subsequent launches).
+  - Separated **Top-Left Driver Profile** (`DriverProfilePopup.cs`: avatar picker, name editor, computed Driver Level/rank progress, Total Stars, Completed Levels, Progress %, Coins) from **Settings** (`SettingsPopup.cs`: independent Sound FX ON/OFF, Music ON/OFF, Haptics ON/OFF, Graphics Quality HIGH/MEDIUM/LOW, in-app Privacy Policy dialog, Restore Purchases feedback, and Two-Step Reset Progress confirmation).
+- **Modern Glossy UI, Main Menu Hub, Progression Path & Pause:**
+  - Created `ProceduralUiArt.cs` (9-sliced glossy rounded cards, vertical gradients, soft radial glows, and custom vector icons replacing plain squares/emojis) and `ButtonBounce.cs`.
+  - Built `HomeScreen.cs` (hero Play card, Levels, Cars & Skins Garage, Daily Gift), `LevelSelectScreen.cs` (4 World tabs, winding path, locked padlocks, 3-star indicators, boss markers), and `PausePopup.cs` (timer freeze, Resume, Retry, Level Select, Main Menu).
+- **Difficulty-Balanced Countdown Timer, Move Limit & Animated 3-Star Victory:**
+  - Added `LevelDifficulty.cs` calibrating Easy / Medium / Hard / Expert move limits and timer durations from actual `LevelSolver` complexity across all 200 levels (every level guarantees `MaxMoves >= MinRequiredMoves + 1` and `TimeLimitSeconds >= 35s`).
+  - Redesigned `HUD.cs` (Top-Left Driver Profile, Coin icon badge, Pause, Settings, Level+Difficulty, Timer with 10s warning flash, Remaining Moves counter) and `WinPopup.cs` / `LosePopup.cs` (animated 1-by-1 star awards with rising `star.wav` chimes, Time/Moves stats, Home/Next, and Time's Up vs Out of Moves lose messaging).
+- **10 Real-World 3D Car Categories, 4 Themed Diorama Worlds & 3D Garage Showcase:**
+  - Built 10 unique compound 3D toy vehicle models in `Vehicle.cs`: *Sports Car, Supercar, SUV, Pickup Truck, Hatchback, Sedan, Racing Car, Electric Car, Classic Car, Luxury Car* plus `MainMenu.cs` live 3D rotating category turntable (`RenderTexture`) and progression-unlocked rare/epic/legendary skins.
+  - Upgraded `VehicleSpawner.cs` + `ProceduralWorldTextures.cs` with bevelled 3D paver tiles, soft radial contact shadows, and 4 themed worlds: *Sunny Suburbs*, *Candy Harbor*, *Twilight City*, and *Royal Grand Prix*.
+  - Added `star.wav` & `unlock.wav` (`13` total clips) and independent Sound FX / Music controls in `AudioHapticsManager.cs`.
+
+### Verified
+- Unity PlayMode test suite (`unity test . --mode PlayMode`): **PASS `5/5`** (`0` failures, `0` skipped, `21.20s`):
+  - `FirstLaunchFlow_StudioText_Welcome_Home_Profile_And_Settings_Separate`
+  - `LevelSelect_Pause_And_3DGarageShowcase_WorkEndToEnd`
+  - `Gameplay_Timer_Moves_Bump_Undo_WinStars_And_NextLevel`
+  - `Gameplay_TimerExpires_OpensLosePopupAndReviveContinues`
+  - `All200Levels_VerifySolvableBalancedLimitsAnd4Worlds`
+- `JamOutTool --verify-levels`: **PASS** (`200/200` levels solvable + unit tests).
+- Android APK Build (`JamOut.Editor.BuildScript.BuildAndroidApk`): **PASS (`Builds/JamOut-debug.apk` = `22.44 MB` / `23,530,383` bytes; `package='com.zoomifystudios.turbojam'`, `label='Turbo Jam'`, `minSdkVersion='26'`, valid `apksigner` cert)**.
+- Saved copy to Desktop: `C:\Users\aarya\OneDrive\Desktop\TurboJam.apk`.
 
 ## Session 5 (2026-12-18)
 
