@@ -8,12 +8,15 @@ namespace JamOut.Core
         public const string CompanyName = "Zoomify Studios";
         public const string PackageName = "com.zoomifystudios.turbojam";
 
-        public const string StudioBannerLine = "Created by";
+        public const string StudioBannerLine = "A Game by";
         public const string StudioNameLine = "Zoomify Studios";
-        public const string StudioCreditFooter = "Created by Zoomify Studios";
-        public const string StudioFullCredit = "Created by Zoomify Studios";
-        public const float BootStudioDurationSeconds = 1.65f;
-        public const float BootLogoDurationSeconds = 1.15f;
+        public const string StudioCreditFooter = "A Game by Zoomify Studios";
+        public const string StudioFullCredit = "A Game by Zoomify Studios";
+        public const float BootStudioDurationSeconds = 1.60f;
+        public const float BootLogoDurationSeconds = 1.25f;
+
+        public const int HintCoinCost = 25;
+        public const int UndoCoinCost = 20;
 
         public const string BootSceneName = "Boot";
         public const string GameSceneName = "Game";

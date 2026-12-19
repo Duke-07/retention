@@ -29,9 +29,12 @@ namespace JamOut.UI
     public static class ProceduralUiArt
     {
         private static Sprite _roundedPanelSprite;
-        private static Sprite _glossyCardSprite;
-        private static Sprite _circleSprite;
+        private static Sprite _glossy3DBoxSprite;
+        private static Sprite _glossyPillSprite;
+        private static Sprite _circle3DSprite;
+        private static Sprite _goldenCoin3DSprite;
         private static Sprite _softGlowSprite;
+        private static Sprite _sunburstSprite;
         private static Sprite _verticalGradientSprite;
         private static readonly Dictionary<UiIconKind, Sprite> IconCache = new Dictionary<UiIconKind, Sprite>();
         private static readonly Dictionary<int, Sprite> AvatarCache = new Dictionary<int, Sprite>();
@@ -41,7 +44,7 @@ namespace JamOut.UI
             if (_roundedPanelSprite != null) return _roundedPanelSprite;
 
             const int size = 96;
-            const float radius = 22f;
+            const float radius = 24f;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
                 name = "UI_Rounded9Slice",
@@ -63,25 +66,21 @@ namespace JamOut.UI
             tex.SetPixels32(pixels);
             tex.Apply(false, true);
             _roundedPanelSprite = Sprite.Create(
-                tex,
-                new Rect(0, 0, size, size),
-                new Vector2(0.5f, 0.5f),
-                100f,
-                0,
-                SpriteMeshType.FullRect,
-                new Vector4(26f, 26f, 26f, 26f));
+                tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(28f, 28f, 28f, 28f));
             return _roundedPanelSprite;
         }
 
         public static Sprite GetGlossyCardSprite()
         {
-            if (_glossyCardSprite != null) return _glossyCardSprite;
+            if (_glossy3DBoxSprite != null) return _glossy3DBoxSprite;
 
-            const int size = 96;
-            const float radius = 22f;
+            // True tactile 3D button/card: thick darker bottom lip extrusion + glossy top specular sheen + crisp rim
+            const int size = 112;
+            const float radius = 26f;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
-                name = "UI_Glossy9Slice",
+                name = "UI_Glossy3D9Slice",
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear
             };
@@ -90,68 +89,204 @@ namespace JamOut.UI
             for (int y = 0; y < size; y++)
             {
                 float ny = (y + 0.5f) / size; // 0 bottom -> 1 top
-                // Subtle vertical toy shading: brighter top sheen, soft depth bottom
-                float shade = ny > 0.52f
-                    ? Mathf.Lerp(0.95f, 1.00f, (ny - 0.52f) / 0.48f)
-                    : Mathf.Lerp(0.84f, 0.94f, ny / 0.52f);
-
                 for (int x = 0; x < size; x++)
                 {
                     float d = RoundedRectSdf(x + 0.5f, y + 0.5f, size, size, radius);
                     float alpha = Mathf.Clamp01(0.5f - d);
-                    // Crisp bright rim near inner top edge
-                    float topRim = (ny > 0.85f && d < -1.5f && d > -4.5f) ? 0.08f : 0f;
-                    byte c = (byte)(Mathf.Clamp01(shade + topRim) * 255f);
+
+                    // Darker extruded 3D base lip along bottom edge
+                    float lipShade = ny < 0.13f ? Mathf.Lerp(0.62f, 0.80f, ny / 0.13f) : 1.0f;
+                    // Smooth vertical body gradient
+                    float bodyGrad = ny >= 0.13f ? Mathf.Lerp(0.88f, 1.00f, (ny - 0.13f) / 0.87f) : 1.0f;
+                    // Glossy candy top highlight band
+                    float gloss = (ny > 0.56f && ny < 0.90f && d < -6f) ? 0.14f * Mathf.SmoothStep(0.56f, 0.72f, ny) : 0f;
+                    // Sharp inner white bevel highlight right under top edge
+                    float rimHi = (ny > 0.86f && d < -2f && d > -5.5f) ? 0.22f : 0f;
+                    // Subtle crisp outer border line for Clash-style readability
+                    float borderDark = (d > -2.5f && alpha > 0.1f) ? 0.76f : 1.0f;
+
+                    float lum = Mathf.Clamp01((lipShade * bodyGrad + gloss + rimHi) * borderDark);
+                    byte c = (byte)(lum * 255f);
                     pixels[y * size + x] = new Color32(c, c, c, (byte)(alpha * 255f));
                 }
             }
 
             tex.SetPixels32(pixels);
             tex.Apply(false, true);
-            _glossyCardSprite = Sprite.Create(
-                tex,
-                new Rect(0, 0, size, size),
-                new Vector2(0.5f, 0.5f),
-                100f,
-                0,
-                SpriteMeshType.FullRect,
-                new Vector4(26f, 26f, 26f, 26f));
-            return _glossyCardSprite;
+            _glossy3DBoxSprite = Sprite.Create(
+                tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(30f, 30f, 30f, 30f));
+            return _glossy3DBoxSprite;
+        }
+
+        public static Sprite GetPill3DSprite()
+        {
+            if (_glossyPillSprite != null) return _glossyPillSprite;
+
+            const int w = 112;
+            const int h = 80;
+            const float radius = 38f;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false)
+            {
+                name = "UI_Pill3D9Slice",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+
+            Color32[] pixels = new Color32[w * h];
+            for (int y = 0; y < h; y++)
+            {
+                float ny = (y + 0.5f) / h;
+                for (int x = 0; x < w; x++)
+                {
+                    float d = RoundedRectSdf(x + 0.5f, y + 0.5f, w, h, radius);
+                    float alpha = Mathf.Clamp01(0.5f - d);
+                    float lipShade = ny < 0.16f ? Mathf.Lerp(0.60f, 0.80f, ny / 0.16f) : 1.0f;
+                    float bodyGrad = ny >= 0.16f ? Mathf.Lerp(0.90f, 1.00f, (ny - 0.16f) / 0.84f) : 1.0f;
+                    float gloss = (ny > 0.54f && ny < 0.88f && d < -5f) ? 0.16f : 0f;
+                    float borderDark = (d > -2.5f && alpha > 0.1f) ? 0.72f : 1.0f;
+                    byte c = (byte)(Mathf.Clamp01((lipShade * bodyGrad + gloss) * borderDark) * 255f);
+                    pixels[y * w + x] = new Color32(c, c, c, (byte)(alpha * 255f));
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+            _glossyPillSprite = Sprite.Create(
+                tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0.5f), 100f, 0,
+                SpriteMeshType.FullRect, new Vector4(40f, 20f, 40f, 20f));
+            return _glossyPillSprite;
         }
 
         public static Sprite GetCircleSprite()
         {
-            if (_circleSprite != null) return _circleSprite;
+            if (_circle3DSprite != null) return _circle3DSprite;
 
-            const int size = 96;
+            const int size = 112;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
             {
-                name = "UI_Circle",
+                name = "UI_Circle3D",
                 wrapMode = TextureWrapMode.Clamp,
                 filterMode = FilterMode.Bilinear
             };
 
             Color32[] pixels = new Color32[size * size];
             float half = size * 0.5f;
-            float r = half - 2f;
+            float r = half - 3f;
             for (int y = 0; y < size; y++)
             {
+                float ny = (y + 0.5f) / size;
                 for (int x = 0; x < size; x++)
                 {
                     float dx = (x + 0.5f) - half;
                     float dy = (y + 0.5f) - half;
                     float dist = Mathf.Sqrt(dx * dx + dy * dy);
                     float alpha = Mathf.Clamp01(r - dist + 0.5f);
-                    float ny = (y + 0.5f) / size;
-                    byte shade = (byte)(Mathf.Lerp(0.88f, 1.0f, ny) * 255f);
+
+                    float lip = ny < 0.18f ? Mathf.Lerp(0.62f, 0.85f, ny / 0.18f) : 1.0f;
+                    float topSpec = (dy > r * 0.12f && dist < r * 0.84f) ? 0.14f : 0f;
+                    float border = dist > r - 3.5f ? 0.74f : 1.0f;
+                    byte shade = (byte)(Mathf.Clamp01((lip * Mathf.Lerp(0.86f, 1f, ny) + topSpec) * border) * 255f);
                     pixels[y * size + x] = new Color32(shade, shade, shade, (byte)(alpha * 255f));
                 }
             }
 
             tex.SetPixels32(pixels);
             tex.Apply(false, true);
-            _circleSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
-            return _circleSprite;
+            _circle3DSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            return _circle3DSprite;
+        }
+
+        public static Sprite GetGoldenCoinSprite()
+        {
+            if (_goldenCoin3DSprite != null) return _goldenCoin3DSprite;
+
+            // High-craft 3D metallic golden coin with bevelled rim, copper shadow, specular sheen, and inner star emblem
+            const int size = 128;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "UI_GoldenCoin3D",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+
+            Color darkCopper = new Color(0.64f, 0.34f, 0.02f, 1f);
+            Color richGold = new Color(0.98f, 0.74f, 0.08f, 1f);
+            Color brightGold = new Color(1.00f, 0.90f, 0.28f, 1f);
+            Color shineWhite = new Color(1.00f, 0.99f, 0.78f, 1f);
+
+            Color32[] pixels = new Color32[size * size];
+            float half = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float u = ((x + 0.5f) - half) / half;
+                    float v = ((y + 0.5f) - half) / half;
+
+                    // Subtle lower coin edge thickness for 3D medallion depth
+                    float rTop = Mathf.Sqrt(u * u + (v - 0.04f) * (v - 0.04f));
+                    float rSide = Mathf.Sqrt(u * u + (v + 0.06f) * (v + 0.06f));
+                    float alphaFace = Mathf.Clamp01((0.88f - rTop) * 28f);
+                    float alphaSide = Mathf.Clamp01((0.88f - rSide) * 28f);
+
+                    if (alphaFace <= 0.01f && alphaSide <= 0.01f)
+                    {
+                        pixels[y * size + x] = new Color32(0, 0, 0, 0);
+                        continue;
+                    }
+
+                    Color col = darkCopper;
+                    float outAlpha = alphaSide;
+
+                    if (alphaFace > 0.01f)
+                    {
+                        float rimFactor = rTop > 0.71f ? 1f : 0f;
+                        float innerGroove = (rTop > 0.65f && rTop <= 0.71f) ? 1f : 0f;
+                        float lightDir = Mathf.Clamp01(((-u * 0.45f) + (v * 0.75f)) * 0.7f + 0.55f);
+                        Color faceCol = Color.Lerp(richGold, brightGold, lightDir);
+
+                        if (rimFactor > 0.5f)
+                        {
+                            faceCol = Color.Lerp(new Color(0.84f, 0.50f, 0.04f, 1f), brightGold, lightDir);
+                        }
+                        if (innerGroove > 0.5f)
+                        {
+                            faceCol = Color.Lerp(faceCol, darkCopper, 0.58f);
+                        }
+
+                        // Embossed Turbo Star crest inside coin face
+                        float starDist = StarSdf(u, v - 0.04f, 0.44f, 0.21f);
+                        if (starDist < 0f)
+                        {
+                            float starHi = Mathf.Clamp01(0.55f + (v - u) * 0.55f);
+                            faceCol = Color.Lerp(new Color(0.92f, 0.58f, 0.04f, 1f), shineWhite, starHi * 0.85f);
+                        }
+                        else if (starDist < 0.045f)
+                        {
+                            faceCol = Color.Lerp(faceCol, darkCopper, 0.48f);
+                        }
+
+                        // Diagonal glossy sheen band
+                        float diag = (u + v * 0.9f);
+                        if (diag > 0.14f && diag < 0.34f && rTop < 0.84f)
+                        {
+                            faceCol = Color.Lerp(faceCol, shineWhite, 0.52f);
+                        }
+
+                        col = Color.Lerp(darkCopper, faceCol, alphaFace);
+                        outAlpha = Mathf.Max(alphaSide, alphaFace);
+                    }
+
+                    col.a = outAlpha;
+                    pixels[y * size + x] = col;
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+            _goldenCoin3DSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            return _goldenCoin3DSprite;
         }
 
         public static Sprite GetSoftGlowSprite()
@@ -175,7 +310,7 @@ namespace JamOut.UI
                     float dx = ((x + 0.5f) - half) / half;
                     float dy = ((y + 0.5f) - half) / half;
                     float r = Mathf.Sqrt(dx * dx + dy * dy);
-                    float falloff = Mathf.Pow(Mathf.Clamp01(1f - r), 2.2f);
+                    float falloff = Mathf.Pow(Mathf.Clamp01(1f - r), 2.1f);
                     pixels[y * size + x] = new Color32(255, 255, 255, (byte)(falloff * 255f));
                 }
             }
@@ -184,6 +319,41 @@ namespace JamOut.UI
             tex.Apply(false, true);
             _softGlowSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
             return _softGlowSprite;
+        }
+
+        public static Sprite GetSunburstSprite()
+        {
+            if (_sunburstSprite != null) return _sunburstSprite;
+
+            const int size = 160;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = "UI_Sunburst",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+
+            Color32[] pixels = new Color32[size * size];
+            float half = size * 0.5f;
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float dx = ((x + 0.5f) - half) / half;
+                    float dy = ((y + 0.5f) - half) / half;
+                    float r = Mathf.Sqrt(dx * dx + dy * dy);
+                    float ang = Mathf.Atan2(dy, dx);
+                    float rays = 0.5f + 0.5f * Mathf.Cos(ang * 12f);
+                    float fade = Mathf.Pow(Mathf.Clamp01(1f - r), 1.4f);
+                    float alpha = fade * (0.20f + 0.55f * Mathf.Pow(rays, 2.5f));
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(Mathf.Clamp01(alpha) * 255f));
+                }
+            }
+
+            tex.SetPixels32(pixels);
+            tex.Apply(false, true);
+            _sunburstSprite = Sprite.Create(tex, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f), 100f);
+            return _sunburstSprite;
         }
 
         public static Sprite GetVerticalGradientSprite()
@@ -215,6 +385,11 @@ namespace JamOut.UI
 
         public static Sprite GetIconSprite(UiIconKind kind)
         {
+            if (kind == UiIconKind.Coin)
+            {
+                return GetGoldenCoinSprite();
+            }
+
             if (IconCache.TryGetValue(kind, out Sprite cached) && cached != null)
             {
                 return cached;
@@ -261,7 +436,7 @@ namespace JamOut.UI
                             : id == 2 ? UiIconKind.Trophy
                             : id == 3 ? UiIconKind.Play
                             : id == 4 ? UiIconKind.Hint
-                            : UiIconKind.Coin;
+                            : UiIconKind.Gear;
 
             const int size = 72;
             var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
@@ -351,16 +526,6 @@ namespace JamOut.UI
                     return Mathf.Clamp01(0.5f - d * pxScale);
                 }
 
-                case UiIconKind.Coin:
-                {
-                    float rad = Mathf.Sqrt(u * u + v * v);
-                    float outer = rad - 0.76f;
-                    float innerHole = Mathf.Abs(rad - 0.50f) - 0.07f;
-                    float centerBar = BoxSdf(u, v, 0.12f, 0.32f);
-                    float visible = outer < 0f && !(innerHole < 0f && centerBar > 0f) ? -0.1f : 0.1f;
-                    return Mathf.Clamp01(0.5f - Mathf.Max(outer, -Mathf.Min(-innerHole, centerBar)) * pxScale) * (visible < 0f ? 1f : Mathf.Clamp01(0.5f - outer * pxScale));
-                }
-
                 case UiIconKind.Gear:
                 {
                     float rad = Mathf.Sqrt(u * u + v * v);
@@ -381,10 +546,8 @@ namespace JamOut.UI
                 }
 
                 case UiIconKind.Play:
-                {
                     d = TriangleRightSdf(u - 0.08f, v, 0.62f);
                     return Mathf.Clamp01(0.5f - d * pxScale);
-                }
 
                 case UiIconKind.Undo:
                 {
@@ -509,14 +672,12 @@ namespace JamOut.UI
 
         private static float TriangleRightSdf(float u, float v, float size)
         {
-            float d = Mathf.Max(-u - size * 0.5f, Mathf.Abs(v) * 0.866f + u * 0.5f - size * 0.45f);
-            return d;
+            return Mathf.Max(-u - size * 0.5f, Mathf.Abs(v) * 0.866f + u * 0.5f - size * 0.45f);
         }
 
         private static float TriangleUpSdf(float u, float v, float width, float height)
         {
-            float d = Mathf.Max(-v - height * 0.35f, (Mathf.Abs(u) / width + (v + height * 0.35f) / height - 1f) * height * 0.5f);
-            return d;
+            return Mathf.Max(-v - height * 0.35f, (Mathf.Abs(u) / width + (v + height * 0.35f) / height - 1f) * height * 0.5f);
         }
 
         private static float ArrowRightSdf(float u, float v, float halfLen, float halfHead)

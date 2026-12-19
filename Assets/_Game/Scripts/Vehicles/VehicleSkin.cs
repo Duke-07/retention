@@ -7,7 +7,11 @@ namespace JamOut.Vehicles
     public static class VehicleSkin
     {
         private static Material _sharedLitMaterial;
-        private static Material _sharedTileMaterial;
+        private static Material _sharedGlassMaterial;
+        private static Material _sharedConcreteMaterial;
+        private static Material _sharedHexPaverMaterial;
+        private static Material _sharedAsphaltMaterial;
+        private static Material _sharedHazardMaterial;
         private static Material _sharedShadowMaterial;
         private static Material _sharedParticleMaterial;
 
@@ -19,50 +23,106 @@ namespace JamOut.Vehicles
             if (assetMat != null)
             {
                 _sharedLitMaterial = assetMat;
-                if (_sharedLitMaterial.HasProperty("_Smoothness"))
+            }
+            else
+            {
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit")
+                                ?? Shader.Find("Universal Render Pipeline/Simple Lit")
+                                ?? Shader.Find("Standard");
+                _sharedLitMaterial = new Material(shader)
                 {
-                    _sharedLitMaterial.SetFloat("_Smoothness", 0.68f);
-                }
-                return _sharedLitMaterial;
+                    name = "TurboJam_SharedVehicleMat",
+                    enableInstancing = true
+                };
             }
-
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit")
-                            ?? Shader.Find("Universal Render Pipeline/Simple Lit")
-                            ?? Shader.Find("Standard");
-            _sharedLitMaterial = new Material(shader)
-            {
-                name = "TurboJam_SharedVehicleMat",
-                enableInstancing = true
-            };
-            if (_sharedLitMaterial.HasProperty("_Smoothness"))
-            {
-                _sharedLitMaterial.SetFloat("_Smoothness", 0.68f);
-            }
+            // Glossy clearcoat automotive reflection sheen
+            if (_sharedLitMaterial.HasProperty("_Smoothness")) _sharedLitMaterial.SetFloat("_Smoothness", 0.78f);
+            if (_sharedLitMaterial.HasProperty("_Metallic")) _sharedLitMaterial.SetFloat("_Metallic", 0.16f);
             return _sharedLitMaterial;
         }
 
-        public static Material GetSharedTileMaterial()
+        public static Material GetSharedGlassMaterial()
         {
-            if (_sharedTileMaterial != null) return _sharedTileMaterial;
+            if (_sharedGlassMaterial != null) return _sharedGlassMaterial;
 
-            Material baseMat = GetSharedBodyMaterial();
-            _sharedTileMaterial = new Material(baseMat)
+            _sharedGlassMaterial = new Material(GetSharedBodyMaterial())
             {
-                name = "TurboJam_PaverTileMat",
+                name = "TurboJam_GlassMat",
                 enableInstancing = true
             };
-            Texture2D tex = ProceduralWorldTextures.GetPaverTileTexture();
-            if (_sharedTileMaterial.HasProperty("_BaseMap")) _sharedTileMaterial.SetTexture("_BaseMap", tex);
-            if (_sharedTileMaterial.HasProperty("_MainTex")) _sharedTileMaterial.SetTexture("_MainTex", tex);
-            if (_sharedTileMaterial.HasProperty("_Smoothness")) _sharedTileMaterial.SetFloat("_Smoothness", 0.42f);
-            return _sharedTileMaterial;
+            if (_sharedGlassMaterial.HasProperty("_Smoothness")) _sharedGlassMaterial.SetFloat("_Smoothness", 0.94f);
+            if (_sharedGlassMaterial.HasProperty("_Metallic")) _sharedGlassMaterial.SetFloat("_Metallic", 0.55f);
+            return _sharedGlassMaterial;
+        }
+
+        public static Material GetSharedConcreteMaterial()
+        {
+            if (_sharedConcreteMaterial != null) return _sharedConcreteMaterial;
+
+            _sharedConcreteMaterial = new Material(GetSharedBodyMaterial())
+            {
+                name = "TurboJam_ConcreteMat",
+                enableInstancing = true
+            };
+            Texture2D tex = ProceduralWorldTextures.GetConcreteTexture();
+            ApplyTiledTexture(_sharedConcreteMaterial, tex, new Vector2(3f, 3f));
+            if (_sharedConcreteMaterial.HasProperty("_Smoothness")) _sharedConcreteMaterial.SetFloat("_Smoothness", 0.22f);
+            if (_sharedConcreteMaterial.HasProperty("_Metallic")) _sharedConcreteMaterial.SetFloat("_Metallic", 0.0f);
+            return _sharedConcreteMaterial;
+        }
+
+        public static Material GetSharedHexPaverMaterial()
+        {
+            if (_sharedHexPaverMaterial != null) return _sharedHexPaverMaterial;
+
+            _sharedHexPaverMaterial = new Material(GetSharedBodyMaterial())
+            {
+                name = "TurboJam_HexPaverMat",
+                enableInstancing = true
+            };
+            Texture2D tex = ProceduralWorldTextures.GetHexPaverTexture();
+            ApplyTiledTexture(_sharedHexPaverMaterial, tex, new Vector2(4f, 4f));
+            if (_sharedHexPaverMaterial.HasProperty("_Smoothness")) _sharedHexPaverMaterial.SetFloat("_Smoothness", 0.28f);
+            if (_sharedHexPaverMaterial.HasProperty("_Metallic")) _sharedHexPaverMaterial.SetFloat("_Metallic", 0.0f);
+            return _sharedHexPaverMaterial;
+        }
+
+        public static Material GetSharedAsphaltMaterial()
+        {
+            if (_sharedAsphaltMaterial != null) return _sharedAsphaltMaterial;
+
+            _sharedAsphaltMaterial = new Material(GetSharedBodyMaterial())
+            {
+                name = "TurboJam_AsphaltMat",
+                enableInstancing = true
+            };
+            Texture2D tex = ProceduralWorldTextures.GetAsphaltTexture();
+            ApplyTiledTexture(_sharedAsphaltMaterial, tex, new Vector2(6f, 6f));
+            if (_sharedAsphaltMaterial.HasProperty("_Smoothness")) _sharedAsphaltMaterial.SetFloat("_Smoothness", 0.14f);
+            if (_sharedAsphaltMaterial.HasProperty("_Metallic")) _sharedAsphaltMaterial.SetFloat("_Metallic", 0.0f);
+            return _sharedAsphaltMaterial;
+        }
+
+        public static Material GetSharedHazardStripeMaterial()
+        {
+            if (_sharedHazardMaterial != null) return _sharedHazardMaterial;
+
+            _sharedHazardMaterial = new Material(GetSharedBodyMaterial())
+            {
+                name = "TurboJam_HazardStripeMat",
+                enableInstancing = true
+            };
+            Texture2D tex = ProceduralWorldTextures.GetStripedTexture();
+            ApplyTiledTexture(_sharedHazardMaterial, tex, new Vector2(2f, 1f));
+            if (_sharedHazardMaterial.HasProperty("_Smoothness")) _sharedHazardMaterial.SetFloat("_Smoothness", 0.35f);
+            if (_sharedHazardMaterial.HasProperty("_Metallic")) _sharedHazardMaterial.SetFloat("_Metallic", 0.0f);
+            return _sharedHazardMaterial;
         }
 
         public static Material GetSharedBlobShadowMaterial()
         {
             if (_sharedShadowMaterial != null) return _sharedShadowMaterial;
 
-            // Use Particles/Unlit shader base with soft radial shadow texture so contact shadows feather cleanly
             Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
                             ?? Shader.Find("Particles/Standard Unlit")
                             ?? Shader.Find("Sprites/Default")
@@ -74,7 +134,6 @@ namespace JamOut.Vehicles
             if (_sharedShadowMaterial.HasProperty("_BaseMap")) _sharedShadowMaterial.SetTexture("_BaseMap", shadowTex);
             if (_sharedShadowMaterial.HasProperty("_MainTex")) _sharedShadowMaterial.SetTexture("_MainTex", shadowTex);
 
-            // Configure alpha blend if URP Particles shader supports _Surface
             if (_sharedShadowMaterial.HasProperty("_Surface")) _sharedShadowMaterial.SetFloat("_Surface", 1f);
             if (_sharedShadowMaterial.HasProperty("_Blend")) _sharedShadowMaterial.SetFloat("_Blend", 0f);
             _sharedShadowMaterial.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
@@ -82,7 +141,7 @@ namespace JamOut.Vehicles
             _sharedShadowMaterial.SetInt("_ZWrite", 0);
             _sharedShadowMaterial.renderQueue = 3000;
 
-            Color shadowCol = new Color(0.06f, 0.08f, 0.18f, 0.42f);
+            Color shadowCol = new Color(0.05f, 0.06f, 0.12f, 0.56f);
             if (_sharedShadowMaterial.HasProperty("_BaseColor")) _sharedShadowMaterial.SetColor("_BaseColor", shadowCol);
             if (_sharedShadowMaterial.HasProperty("_Color")) _sharedShadowMaterial.SetColor("_Color", shadowCol);
             return _sharedShadowMaterial;
@@ -110,6 +169,20 @@ namespace JamOut.Vehicles
             return _sharedParticleMaterial;
         }
 
+        private static void ApplyTiledTexture(Material mat, Texture2D tex, Vector2 scale)
+        {
+            if (mat.HasProperty("_BaseMap"))
+            {
+                mat.SetTexture("_BaseMap", tex);
+                mat.SetTextureScale("_BaseMap", scale);
+            }
+            if (mat.HasProperty("_MainTex"))
+            {
+                mat.SetTexture("_MainTex", tex);
+                mat.SetTextureScale("_MainTex", scale);
+            }
+        }
+
         public static void ApplyColor(Renderer renderer, Color color, MaterialPropertyBlock mpb = null)
         {
             if (renderer == null) return;
@@ -125,7 +198,7 @@ namespace JamOut.Vehicles
             {
                 return useIndianTheme
                     ? new Color(1.00f, 0.96f, 0.88f, 1f)
-                    : new Color(1.00f, 0.46f, 0.12f, 1f);
+                    : new Color(0.95f, 0.24f, 0.22f, 1f); // Red plastic highway barrier (matches ref images!)
             }
 
             Color[] palette = Constants.VehiclePalette;

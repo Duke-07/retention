@@ -136,6 +136,60 @@ namespace JamOut.UI
             return bar;
         }
 
+        public static RectTransform CreatePillPanel(
+            Transform parent,
+            string name,
+            Color color,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Vector2 offsetMin,
+            Vector2 offsetMax,
+            bool raycastTarget = false)
+        {
+            RectTransform rt = CreatePanel(parent, name, color, anchorMin, anchorMax, offsetMin, offsetMax, raycastTarget);
+            Image img = rt.GetComponent<Image>();
+            img.sprite = ProceduralUiArt.GetPill3DSprite();
+            img.type = Image.Type.Sliced;
+
+            Shadow sh = rt.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0.05f, 0.08f, 0.24f, 0.45f);
+            sh.effectDistance = new Vector2(0f, -6f);
+            return rt;
+        }
+
+        public static Button CreateCircleIconButton(
+            Transform parent,
+            string name,
+            Color bgColor,
+            Color iconColor,
+            UiIconKind iconKind,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Action onClick)
+        {
+            RectTransform rt = CreatePanel(parent, name, bgColor, anchorMin, anchorMax, Vector2.zero, Vector2.zero, true);
+            Image img = rt.GetComponent<Image>();
+            img.sprite = ProceduralUiArt.GetCircleSprite();
+            img.type = Image.Type.Simple;
+            img.preserveAspect = true;
+
+            Shadow sh = rt.gameObject.AddComponent<Shadow>();
+            sh.effectColor = new Color(0.05f, 0.08f, 0.24f, 0.50f);
+            sh.effectDistance = new Vector2(0f, -7f);
+
+            Button btn = rt.gameObject.AddComponent<Button>();
+            btn.targetGraphic = img;
+            rt.gameObject.AddComponent<ButtonBounce>();
+
+            CreateSpriteImage(
+                rt, "Icon", ProceduralUiArt.GetIconSprite(iconKind),
+                new Vector2(0.24f, 0.24f), new Vector2(0.76f, 0.76f),
+                Vector2.zero, Vector2.zero, iconColor);
+
+            if (onClick != null) btn.onClick.AddListener(() => onClick());
+            return btn;
+        }
+
         public static RectTransform CreateSpriteImage(
             Transform parent,
             string name,
@@ -239,12 +293,13 @@ namespace JamOut.UI
             if (iconKind.HasValue)
             {
                 bool hasText = !string.IsNullOrEmpty(label);
+                Color iconTint = iconKind.Value == UiIconKind.Coin ? Color.white : textColor;
                 if (hasText)
                 {
                     CreateSpriteImage(
                         rt, "Icon", ProceduralUiArt.GetIconSprite(iconKind.Value),
                         new Vector2(0.08f, 0.22f), new Vector2(0.28f, 0.78f),
-                        Vector2.zero, Vector2.zero, textColor);
+                        Vector2.zero, Vector2.zero, iconTint);
 
                     Text txt = CreateText(
                         rt, "Label", label, fontSize, textColor, TextAnchor.MiddleCenter,
@@ -259,7 +314,7 @@ namespace JamOut.UI
                     CreateSpriteImage(
                         rt, "Icon", ProceduralUiArt.GetIconSprite(iconKind.Value),
                         new Vector2(0.18f, 0.18f), new Vector2(0.82f, 0.82f),
-                        Vector2.zero, Vector2.zero, textColor);
+                        Vector2.zero, Vector2.zero, iconTint);
                 }
             }
             else

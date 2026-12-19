@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using JamOut.Core;
 using JamOut.Levels;
 using JamOut.Services;
@@ -21,6 +22,7 @@ namespace JamOut.UI
         private Image _avatarImg;
         private Text _playerNameText;
         private Text _driverLevelText;
+        private RectTransform _coinsPillRt;
         private Text _coinsText;
         private Text _levelDiffText;
         private Image _levelPillImg;
@@ -28,8 +30,13 @@ namespace JamOut.UI
         private Image _timerPillImg;
         private Text _movesText;
         private Image _movesPillImg;
+        private RectTransform _movesPillRt;
         private Text _comboText;
         private RectTransform _blockedToast;
+        private RectTransform _infoToast;
+        private Text _infoToastText;
+        private RectTransform _niceBadgeRt;
+        private Text _niceBadgeText;
         private Text _undoLabel;
         private Text _hintLabel;
         private RectTransform _onboardingHand;
@@ -38,8 +45,12 @@ namespace JamOut.UI
         private Transform _handTarget;
         private float _comboTimer;
         private float _blockedTimer;
+        private float _infoTimer;
+        private float _niceTimer;
         private float _handPhase;
         private bool _lowTimeWarning;
+
+        private static readonly string[] ExitWords = { "WOW!", "NICE!", "ZOOM!", "GREAT!" };
 
         public void BuildIfNeeded(Transform canvasRoot, Camera cam)
         {
@@ -55,17 +66,17 @@ namespace JamOut.UI
                 new Vector2(0f, 1f), new Vector2(1f, 1f),
                 new Vector2(0f, -10f), Vector2.zero);
 
-            // Top Row 1: Driver Profile (TOP LEFT), Coins, Pause, Settings
+            // Top Row 1: Driver Pill (left), 3D Golden Coin Pill (center), Circular Pause & Settings buttons (right)
             RectTransform row1 = UiBuilderHelper.CreatePanel(
                 _hudRoot, "TopRowProfile", new Color(0f, 0f, 0f, 0f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(18f, -106f), new Vector2(-18f, -18f), false);
+                new Vector2(16f, -108f), new Vector2(-16f, -18f), false);
 
-            // TOP LEFT: Driver Profile Pill -> opens separate DriverProfilePopup
+            // TOP LEFT: Driver Profile Pill -> separate DriverProfilePopup
             Button driverBtn = UiBuilderHelper.CreateButton(
                 row1, "PlayerNameBtn", "", new Color(0.14f, 0.24f, 0.66f, 0.96f),
                 Color.white, 20,
-                new Vector2(0f, 0.05f), new Vector2(0.45f, 0.95f), Vector2.zero, Vector2.zero,
+                new Vector2(0f, 0.04f), new Vector2(0.45f, 0.96f), Vector2.zero, Vector2.zero,
                 () => OnDriverProfileClicked?.Invoke());
             Transform emptyLbl = driverBtn.transform.Find("Label");
             if (emptyLbl != null) Destroy(emptyLbl.gameObject);
@@ -84,139 +95,149 @@ namespace JamOut.UI
                 TextAnchor.UpperLeft,
                 new Vector2(0.31f, 0.10f), new Vector2(0.95f, 0.46f), Vector2.zero, Vector2.zero, false);
 
-            // Coins Pill with Coin Icon (never a bare number!)
-            RectTransform coinsBg = UiBuilderHelper.CreateRoundedPanel(
-                row1, "CoinsBox", Constants.VibrantOrange,
-                new Vector2(0.47f, 0.08f), new Vector2(0.71f, 0.92f), Vector2.zero, Vector2.zero,
-                glossy: true, raycastTarget: false, addShadow: true);
+            // Bespoke 3D Golden Coin Pill (Color.white preserves metallic gold shading!)
+            _coinsPillRt = UiBuilderHelper.CreatePillPanel(
+                row1, "CoinsBox", new Color(0.10f, 0.16f, 0.36f, 0.94f),
+                new Vector2(0.47f, 0.08f), new Vector2(0.715f, 0.92f), Vector2.zero, Vector2.zero, false);
             UiBuilderHelper.CreateSpriteImage(
-                coinsBg, "CoinIcon", ProceduralUiArt.GetIconSprite(UiIconKind.Coin),
-                new Vector2(0.08f, 0.20f), new Vector2(0.38f, 0.80f), Vector2.zero, Vector2.zero, Constants.SunshineYellow);
+                _coinsPillRt, "CoinIcon", ProceduralUiArt.GetGoldenCoinSprite(),
+                new Vector2(0.04f, 0.08f), new Vector2(0.40f, 0.92f), Vector2.zero, Vector2.zero, Color.white);
             _coinsText = UiBuilderHelper.CreateText(
-                coinsBg, "CoinsText", "0", 22, Color.white,
+                _coinsPillRt, "CoinsText", "0", 24, Constants.SunshineYellow,
                 TextAnchor.MiddleLeft,
-                new Vector2(0.40f, 0.08f), new Vector2(0.95f, 0.92f), Vector2.zero, Vector2.zero);
+                new Vector2(0.42f, 0.08f), new Vector2(0.95f, 0.92f), Vector2.zero, Vector2.zero);
 
-            // Pause button
-            UiBuilderHelper.CreateButton(
-                row1, "PauseBtn", "", Constants.BrightPurple, Color.white, 24,
-                new Vector2(0.73f, 0.08f), new Vector2(0.855f, 0.92f), Vector2.zero, Vector2.zero,
-                () => OnPauseClicked?.Invoke(), UiIconKind.Pause);
+            // Circular 3D Pause & Settings buttons (varied shape matching reference images!)
+            UiBuilderHelper.CreateCircleIconButton(
+                row1, "PauseBtn", Constants.CoralPink, Color.white, UiIconKind.Pause,
+                new Vector2(0.735f, 0.02f), new Vector2(0.86f, 0.98f),
+                () => OnPauseClicked?.Invoke());
 
-            // Settings button (separate from Driver!)
-            UiBuilderHelper.CreateButton(
-                row1, "SettingsBtn", "", Constants.SoftCyan, Constants.DeepNavyInk, 24,
-                new Vector2(0.875f, 0.08f), new Vector2(1f, 0.92f), Vector2.zero, Vector2.zero,
-                () => OnSettingsClicked?.Invoke(), UiIconKind.Gear);
+            UiBuilderHelper.CreateCircleIconButton(
+                row1, "SettingsBtn", Constants.SoftCyan, Constants.DeepNavyInk, UiIconKind.Gear,
+                new Vector2(0.875f, 0.02f), new Vector2(1.00f, 0.98f),
+                () => OnSettingsClicked?.Invoke());
 
-            // Top Row 2: Level+Difficulty Pill, Timer Pill, Moves Pill
+            // Top Row 2: Level+Difficulty Pill, Timer Pill, Prominent Moves Pill
             RectTransform row2 = UiBuilderHelper.CreatePanel(
                 _hudRoot, "TopRowGameplay", new Color(0f, 0f, 0f, 0f),
                 new Vector2(0f, 1f), new Vector2(1f, 1f),
-                new Vector2(18f, -196f), new Vector2(-18f, -116f), false);
+                new Vector2(16f, -196f), new Vector2(-16f, -116f), false);
 
-            // Level & Difficulty
-            RectTransform lvBg = UiBuilderHelper.CreateRoundedPanel(
+            RectTransform lvBg = UiBuilderHelper.CreatePillPanel(
                 row2, "LevelBox", Constants.ElectricBlue,
-                new Vector2(0f, 0.05f), new Vector2(0.34f, 0.95f), Vector2.zero, Vector2.zero,
-                glossy: true, raycastTarget: false, addShadow: true);
+                new Vector2(0f, 0.06f), new Vector2(0.34f, 0.94f), Vector2.zero, Vector2.zero, false);
             _levelPillImg = lvBg.GetComponent<Image>();
             _levelDiffText = UiBuilderHelper.CreateText(
-                lvBg, "LevelText", "LV 1 • EASY", 21, Color.white,
+                lvBg, "LevelText", "LV 1 • EASY", 20, Color.white,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.05f, 0.05f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero);
+                new Vector2(0.06f, 0.05f), new Vector2(0.94f, 0.95f), Vector2.zero, Vector2.zero);
             _levelDiffText.resizeTextForBestFit = true;
             _levelDiffText.resizeTextMinSize = 13;
             _levelDiffText.resizeTextMaxSize = 22;
 
-            // Countdown Timer Pill
-            RectTransform timerBg = UiBuilderHelper.CreateRoundedPanel(
+            RectTransform timerBg = UiBuilderHelper.CreatePillPanel(
                 row2, "TimerBox", new Color(0.14f, 0.72f, 0.56f, 0.98f),
-                new Vector2(0.36f, 0.05f), new Vector2(0.66f, 0.95f), Vector2.zero, Vector2.zero,
-                glossy: true, raycastTarget: false, addShadow: true);
+                new Vector2(0.355f, 0.06f), new Vector2(0.655f, 0.94f), Vector2.zero, Vector2.zero, false);
             _timerPillImg = timerBg.GetComponent<Image>();
             UiBuilderHelper.CreateSpriteImage(
                 timerBg, "ClockIcon", ProceduralUiArt.GetIconSprite(UiIconKind.Clock),
-                new Vector2(0.08f, 0.20f), new Vector2(0.34f, 0.80f), Vector2.zero, Vector2.zero, Color.white);
+                new Vector2(0.08f, 0.20f), new Vector2(0.33f, 0.80f), Vector2.zero, Vector2.zero, Color.white);
             _timerText = UiBuilderHelper.CreateText(
                 timerBg, "TimerText", "0:45", 24, Color.white,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.34f, 0.05f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero);
+                new Vector2(0.33f, 0.05f), new Vector2(0.94f, 0.95f), Vector2.zero, Vector2.zero);
 
-            // Remaining Moves Pill
-            RectTransform movesBg = UiBuilderHelper.CreateRoundedPanel(
+            _movesPillRt = UiBuilderHelper.CreatePillPanel(
                 row2, "MovesBox", Constants.BrightPurple,
-                new Vector2(0.68f, 0.05f), new Vector2(1f, 0.95f), Vector2.zero, Vector2.zero,
-                glossy: true, raycastTarget: false, addShadow: true);
-            _movesPillImg = movesBg.GetComponent<Image>();
+                new Vector2(0.67f, 0.02f), new Vector2(1.00f, 0.98f), Vector2.zero, Vector2.zero, false);
+            _movesPillImg = _movesPillRt.GetComponent<Image>();
             UiBuilderHelper.CreateSpriteImage(
-                movesBg, "MovesIcon", ProceduralUiArt.GetIconSprite(UiIconKind.Moves),
-                new Vector2(0.07f, 0.20f), new Vector2(0.32f, 0.80f), Vector2.zero, Vector2.zero, Constants.SunshineYellow);
+                _movesPillRt, "MovesIcon", ProceduralUiArt.GetIconSprite(UiIconKind.Moves),
+                new Vector2(0.07f, 0.20f), new Vector2(0.31f, 0.80f), Vector2.zero, Vector2.zero, Constants.SunshineYellow);
             _movesText = UiBuilderHelper.CreateText(
-                movesBg, "MovesText", "6 MOVES", 20, Color.white,
+                _movesPillRt, "MovesText", "6 MOVES", 21, Color.white,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.32f, 0.05f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero);
+                new Vector2(0.31f, 0.05f), new Vector2(0.94f, 0.95f), Vector2.zero, Vector2.zero);
             _movesText.resizeTextForBestFit = true;
             _movesText.resizeTextMinSize = 13;
-            _movesText.resizeTextMaxSize = 21;
+            _movesText.resizeTextMaxSize = 22;
 
-            // Combo indicator
+            // Floating Feedback Badges
             _comboText = UiBuilderHelper.CreateText(
                 _hudRoot, "ComboText", "", 48, Constants.SunshineYellow,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.18f, 0.78f), new Vector2(0.82f, 0.86f), Vector2.zero, Vector2.zero);
+                new Vector2(0.16f, 0.78f), new Vector2(0.84f, 0.86f), Vector2.zero, Vector2.zero);
             _comboText.gameObject.SetActive(false);
 
-            // Blocked bump notification pill
-            _blockedToast = UiBuilderHelper.CreateRoundedPanel(
+            _blockedToast = UiBuilderHelper.CreatePillPanel(
                 _hudRoot, "BlockedToast", Constants.CoralPink,
-                new Vector2(0.28f, 0.78f), new Vector2(0.72f, 0.84f), Vector2.zero, Vector2.zero,
-                glossy: true, raycastTarget: false, addShadow: true);
+                new Vector2(0.24f, 0.77f), new Vector2(0.76f, 0.835f), Vector2.zero, Vector2.zero, false);
             UiBuilderHelper.CreateText(
-                _blockedToast, "BlockedToastTxt", "PATH BLOCKED!", 24, Color.white,
+                _blockedToast, "BlockedToastTxt", "BLOCKED! -1 MOVE", 24, Color.white,
                 TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             _blockedToast.gameObject.SetActive(false);
 
-            // Bottom Action Bar (Undo, Hint, Retry, Cars/Skins)
+            _infoToast = UiBuilderHelper.CreatePillPanel(
+                _hudRoot, "InfoToast", new Color(0.14f, 0.20f, 0.56f, 0.96f),
+                new Vector2(0.26f, 0.17f), new Vector2(0.74f, 0.23f), Vector2.zero, Vector2.zero, false);
+            _infoToastText = UiBuilderHelper.CreateText(
+                _infoToast, "InfoToastTxt", "", 22, Constants.SunshineYellow,
+                TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            _infoToast.gameObject.SetActive(false);
+
+            // Comic "WOW!" / "NICE!" pop badge near exited car
+            _niceBadgeRt = UiBuilderHelper.CreatePillPanel(
+                _hudRoot, "NiceExitBadge", Constants.SunshineYellow,
+                new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-78f, -32f), new Vector2(78f, 32f), false);
+            _niceBadgeText = UiBuilderHelper.CreateText(
+                _niceBadgeRt, "NiceTxt", "WOW!", 28, Constants.DeepNavyInk,
+                TextAnchor.MiddleCenter, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero, false);
+            _niceBadgeRt.gameObject.SetActive(false);
+
+            // Bottom Action Dock: varied sizes & shapes by importance!
             RectTransform bottomBar = UiBuilderHelper.CreatePanel(
                 _hudRoot, "BottomHUD", new Color(0f, 0f, 0f, 0f),
                 new Vector2(0f, 0f), new Vector2(1f, 0f),
-                new Vector2(18f, 34f), new Vector2(-18f, 154f), false);
+                new Vector2(16f, 30f), new Vector2(-16f, 162f), false);
 
+            // Compact Undo
             Button undoBtn = UiBuilderHelper.CreateButton(
-                bottomBar, "UndoBtn", "UNDO (3)", Constants.ElectricBlue, Color.white, 21,
-                new Vector2(0f, 0f), new Vector2(0.24f, 1f), Vector2.zero, new Vector2(-6f, 0f),
+                bottomBar, "UndoBtn", "UNDO (3)", Constants.ElectricBlue, Color.white, 20,
+                new Vector2(0.00f, 0.04f), new Vector2(0.24f, 0.84f), Vector2.zero, new Vector2(-4f, 0f),
                 () => OnUndoClicked?.Invoke(), UiIconKind.Undo);
             _undoLabel = undoBtn.GetComponentInChildren<Text>();
 
+            // Highlighted Taller Golden Hint Button (coin-purchaseable when free hints used!)
             Button hintBtn = UiBuilderHelper.CreateButton(
-                bottomBar, "HintBtn", "HINT (2)", Constants.VibrantOrange, Color.white, 21,
-                new Vector2(0.255f, 0f), new Vector2(0.495f, 1f), new Vector2(4f, 0f), new Vector2(-4f, 0f),
+                bottomBar, "HintBtn", "HINT (2)", Constants.VibrantOrange, Color.white, 22,
+                new Vector2(0.255f, 0.02f), new Vector2(0.545f, 1.00f), Vector2.zero, Vector2.zero,
                 () => OnHintClicked?.Invoke(), UiIconKind.Hint);
             _hintLabel = hintBtn.GetComponentInChildren<Text>();
 
+            // Compact Retry
             UiBuilderHelper.CreateButton(
-                bottomBar, "RestartBtn", "RETRY", Constants.CoralPink, Color.white, 21,
-                new Vector2(0.505f, 0f), new Vector2(0.745f, 1f), new Vector2(4f, 0f), new Vector2(-4f, 0f),
+                bottomBar, "RestartBtn", "RETRY", Constants.CoralPink, Color.white, 20,
+                new Vector2(0.56f, 0.04f), new Vector2(0.77f, 0.84f), Vector2.zero, Vector2.zero,
                 () => OnRestartClicked?.Invoke(), UiIconKind.Retry);
 
+            // Cars / Skins Garage
             UiBuilderHelper.CreateButton(
-                bottomBar, "SkinsBtn", "CARS", Constants.BrightPurple, Color.white, 21,
-                new Vector2(0.76f, 0f), new Vector2(1f, 1f), new Vector2(6f, 0f), Vector2.zero,
+                bottomBar, "SkinsBtn", "CARS", Constants.BrightPurple, Color.white, 20,
+                new Vector2(0.785f, 0.04f), new Vector2(1.00f, 0.84f), Vector2.zero, Vector2.zero,
                 () => OnMenuClicked?.Invoke(), UiIconKind.Cars);
 
             // Onboarding indicator for Level 1 first clearable car
-            _onboardingHand = UiBuilderHelper.CreateRoundedPanel(
+            _onboardingHand = UiBuilderHelper.CreatePanel(
                 _hudRoot, "OnboardingHand", Constants.SunshineYellow,
                 new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                new Vector2(-42f, -42f), new Vector2(42f, 42f),
-                glossy: true, raycastTarget: false, addShadow: true);
-            Outline handRim = _onboardingHand.gameObject.AddComponent<Outline>();
-            handRim.effectColor = Color.white;
-            handRim.effectDistance = new Vector2(3f, -3f);
+                new Vector2(-42f, -42f), new Vector2(42f, 42f), false);
+            Image hImg = _onboardingHand.GetComponent<Image>();
+            hImg.sprite = ProceduralUiArt.GetCircleSprite();
             UiBuilderHelper.CreateSpriteImage(
                 _onboardingHand, "TapBadge", ProceduralUiArt.GetIconSprite(UiIconKind.Play),
-                new Vector2(0.22f, 0.22f), new Vector2(0.78f, 0.78f),
+                new Vector2(0.24f, 0.24f), new Vector2(0.76f, 0.76f),
                 Vector2.zero, Vector2.zero, Constants.DeepNavyInk);
             _onboardingHand.gameObject.SetActive(false);
         }
@@ -226,19 +247,26 @@ namespace JamOut.UI
             if (_comboText != null && _comboText.gameObject.activeSelf)
             {
                 _comboTimer -= Time.deltaTime;
-                if (_comboTimer <= 0f)
-                {
-                    _comboText.gameObject.SetActive(false);
-                }
+                if (_comboTimer <= 0f) _comboText.gameObject.SetActive(false);
             }
 
             if (_blockedToast != null && _blockedToast.gameObject.activeSelf)
             {
                 _blockedTimer -= Time.deltaTime;
-                if (_blockedTimer <= 0f)
-                {
-                    _blockedToast.gameObject.SetActive(false);
-                }
+                if (_blockedTimer <= 0f) _blockedToast.gameObject.SetActive(false);
+            }
+
+            if (_infoToast != null && _infoToast.gameObject.activeSelf)
+            {
+                _infoTimer -= Time.unscaledDeltaTime;
+                if (_infoTimer <= 0f) _infoToast.gameObject.SetActive(false);
+            }
+
+            if (_niceBadgeRt != null && _niceBadgeRt.gameObject.activeSelf)
+            {
+                _niceTimer -= Time.deltaTime;
+                _niceBadgeRt.position += new Vector3(0f, 70f * Time.deltaTime, 0f);
+                if (_niceTimer <= 0f) _niceBadgeRt.gameObject.SetActive(false);
             }
 
             if (_lowTimeWarning && _timerPillImg != null)
@@ -258,10 +286,7 @@ namespace JamOut.UI
 
         public void SetVisible(bool visible)
         {
-            if (_hudRoot != null)
-            {
-                _hudRoot.gameObject.SetActive(visible);
-            }
+            if (_hudRoot != null) _hudRoot.gameObject.SetActive(visible);
         }
 
         public void SetLevelInfo(int levelId, bool isBoss, DifficultyTier tier)
@@ -300,11 +325,7 @@ namespace JamOut.UI
             int totalSec = Mathf.CeilToInt(clamped);
             int mins = totalSec / 60;
             int secs = totalSec % 60;
-
-            if (_timerText != null)
-            {
-                _timerText.text = mins > 0 ? $"{mins}:{secs:00}" : $"{secs}s";
-            }
+            if (_timerText != null) _timerText.text = mins > 0 ? $"{mins}:{secs:00}" : $"{secs}s";
 
             _lowTimeWarning = clamped > 0f && clamped <= 10f;
             if (!_lowTimeWarning && _timerPillImg != null)
@@ -318,17 +339,16 @@ namespace JamOut.UI
         public void SetMoves(int movesRemaining)
         {
             int safe = Mathf.Max(0, movesRemaining);
-            if (_movesText != null)
-            {
-                _movesText.text = safe == 1 ? "1 MOVE" : $"{safe} MOVES";
-            }
+            if (_movesText != null) _movesText.text = safe == 1 ? "1 MOVE" : $"{safe} MOVES";
             if (_movesPillImg != null)
             {
-                _movesPillImg.color = safe <= 1
-                    ? Constants.CoralPink
-                    : safe <= 2
-                    ? Constants.VibrantOrange
+                _movesPillImg.color = safe <= 1 ? Constants.CoralPink
+                    : safe <= 3 ? Constants.VibrantOrange
                     : Constants.BrightPurple;
+            }
+            if (_movesPillRt != null && gameObject.activeInHierarchy)
+            {
+                StartCoroutine(PulseRect(_movesPillRt, 1.15f, 0.16f));
             }
         }
 
@@ -336,11 +356,11 @@ namespace JamOut.UI
         {
             if (_undoLabel != null)
             {
-                _undoLabel.text = undosLeft > 0 ? $"UNDO ({undosLeft})" : "UNDO (AD)";
+                _undoLabel.text = undosLeft > 0 ? $"UNDO ({undosLeft})" : $"UNDO ({Constants.UndoCoinCost}c)";
             }
             if (_hintLabel != null)
             {
-                _hintLabel.text = hintsLeft > 0 ? $"HINT ({hintsLeft})" : "HINT (AD)";
+                _hintLabel.text = hintsLeft > 0 ? $"HINT ({hintsLeft})" : $"HINT ({Constants.HintCoinCost}c)";
             }
         }
 
@@ -356,16 +376,91 @@ namespace JamOut.UI
         {
             if (_blockedToast == null) return;
             _blockedToast.gameObject.SetActive(true);
-            _blockedTimer = 0.75f;
+            _blockedTimer = 0.80f;
+        }
+
+        public void ShowInfoToast(string msg)
+        {
+            if (_infoToast == null || _infoToastText == null) return;
+            _infoToastText.text = msg;
+            _infoToast.gameObject.SetActive(true);
+            _infoTimer = 1.25f;
+        }
+
+        public void ShowNiceExitPopup(Vector3 worldPos)
+        {
+            if (_niceBadgeRt == null || _cam == null) return;
+            Vector3 sp = _cam.WorldToScreenPoint(worldPos + Vector3.up * 0.9f);
+            _niceBadgeText.text = ExitWords[UnityEngine.Random.Range(0, ExitWords.Length)];
+            _niceBadgeRt.position = new Vector3(Mathf.Clamp(sp.x, 120f, Screen.width - 120f), Mathf.Clamp(sp.y, 260f, Screen.height - 260f), 0f);
+            _niceBadgeRt.gameObject.SetActive(true);
+            _niceTimer = 0.58f;
+        }
+
+        public void PlayCoinCollectBurst()
+        {
+            if (_hudRoot == null || _coinsPillRt == null || !gameObject.activeInHierarchy) return;
+            StartCoroutine(CoinBurstRoutine());
+        }
+
+        private IEnumerator CoinBurstRoutine()
+        {
+            Vector3 targetPos = _coinsPillRt.position;
+            Vector3 originPos = new Vector3(Screen.width * 0.5f, Screen.height * 0.48f, 0f);
+            for (int i = 0; i < 6; i++)
+            {
+                RectTransform coin = UiBuilderHelper.CreateSpriteImage(
+                    _hudRoot, $"FlyingCoin_{i}", ProceduralUiArt.GetGoldenCoinSprite(),
+                    new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                    new Vector2(-24f, -24f), new Vector2(24f, 24f), Color.white);
+                coin.position = originPos + new Vector3(UnityEngine.Random.Range(-70f, 70f), UnityEngine.Random.Range(-50f, 50f), 0f);
+                StartCoroutine(FlySingleCoin(coin, targetPos, 0.45f + i * 0.06f));
+            }
+            yield return new WaitForSecondsRealtime(0.45f);
+            yield return PulseRect(_coinsPillRt, 1.20f, 0.22f);
+        }
+
+        private static IEnumerator FlySingleCoin(RectTransform coin, Vector3 targetPos, float duration)
+        {
+            Vector3 start = coin.position;
+            float t = 0f;
+            while (t < duration && coin != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float u = Mathf.Clamp01(t / duration);
+                float ease = u * u;
+                Vector3 arc = Vector3.up * (Mathf.Sin(u * Mathf.PI) * 90f);
+                coin.position = Vector3.Lerp(start, targetPos, ease) + arc;
+                coin.localScale = Vector3.one * Mathf.Lerp(1.1f, 0.65f, u);
+                yield return null;
+            }
+            if (coin != null) Destroy(coin.gameObject);
+        }
+
+        private static IEnumerator PulseRect(RectTransform rt, float maxScale, float dur)
+        {
+            float half = dur * 0.5f;
+            float t = 0f;
+            while (t < half && rt != null)
+            {
+                t += Time.unscaledDeltaTime;
+                rt.localScale = Vector3.one * Mathf.Lerp(1f, maxScale, t / half);
+                yield return null;
+            }
+            t = 0f;
+            while (t < half && rt != null)
+            {
+                t += Time.unscaledDeltaTime;
+                rt.localScale = Vector3.one * Mathf.Lerp(maxScale, 1f, t / half);
+                yield return null;
+            }
+            if (rt != null) rt.localScale = Vector3.one;
         }
 
         public void ShowOnboardingHand(Transform worldTarget)
         {
             _handTarget = worldTarget;
-            if (_onboardingHand != null)
-            {
-                _onboardingHand.gameObject.SetActive(worldTarget != null);
-            }
+            if (_onboardingHand != null) _onboardingHand.gameObject.SetActive(worldTarget != null);
         }
     }
 }

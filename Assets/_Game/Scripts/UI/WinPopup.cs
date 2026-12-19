@@ -75,10 +75,16 @@ namespace JamOut.UI
                 TextAnchor.MiddleCenter,
                 new Vector2(0.04f, 0.05f), new Vector2(0.96f, 0.95f), Vector2.zero, Vector2.zero, false);
 
+            RectTransform coinRewardRow = UiBuilderHelper.CreatePillPanel(
+                _card, "CoinRewardPill", new Color(0.10f, 0.16f, 0.36f, 0.96f),
+                new Vector2(0.24f, 0.37f), new Vector2(0.76f, 0.465f), Vector2.zero, Vector2.zero, false);
+            UiBuilderHelper.CreateSpriteImage(
+                coinRewardRow, "CoinRewardIcon", ProceduralUiArt.GetGoldenCoinSprite(),
+                new Vector2(0.08f, 0.08f), new Vector2(0.30f, 0.92f), Vector2.zero, Vector2.zero, Color.white);
             _coinsText = UiBuilderHelper.CreateText(
-                _card, "CoinsReward", "+25 COINS", 32, Constants.MintGreen,
+                coinRewardRow, "CoinsReward", "+25 COINS", 28, Constants.SunshineYellow,
                 TextAnchor.MiddleCenter,
-                new Vector2(0.10f, 0.38f), new Vector2(0.90f, 0.47f), Vector2.zero, Vector2.zero);
+                new Vector2(0.30f, 0.05f), new Vector2(0.95f, 0.95f), Vector2.zero, Vector2.zero);
 
             _unlockNoteText = UiBuilderHelper.CreateText(
                 _card, "UnlockNote", "", 20, Constants.SoftCyan,

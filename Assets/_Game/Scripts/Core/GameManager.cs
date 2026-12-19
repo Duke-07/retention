@@ -77,6 +77,8 @@ namespace JamOut.Core
         private int _activeExitingCount;
         private bool _pendingMoveFail;
         private bool _wasPlayingBeforeModal;
+        private int _lastAttemptVehicleId = -1;
+        private float _lastAttemptTime = -999f;
         private Vector3 _cameraRestPos;
         private Coroutine _shakeRoutine;
 
@@ -411,8 +413,7 @@ namespace JamOut.Core
             LevelData previewLv = LevelLoader.Load(Mathf.Clamp(_save.Data.currentLevel, 1, Constants.StarterLevelCount));
             GridModel previewGrid = previewLv.ToGridModel();
             spawner.SpawnLevel(previewLv, previewGrid, _skins, mainCamera);
-            spawner.FitCameraToGrid(mainCamera, previewLv.width, previewLv.height);
-            _cameraRestPos = mainCamera.transform.position;
+            _cameraRestPos = spawner.FitCameraToGrid(mainCamera, previewLv.width, previewLv.height, animateIntro: false);
         }
 
         public void ShowHomeMenu()
@@ -451,6 +452,8 @@ namespace JamOut.Core
             _removedIds.Clear();
             _activeExitingCount = 0;
             _pendingMoveFail = false;
+            _lastAttemptVehicleId = -1;
+            _lastAttemptTime = -999f;
 
             LevelSolveResult solveResult = LevelSolver.Solve(_grid);
             _balance = LevelDifficulty.Calculate(_currentLevel, solveResult);
@@ -496,8 +499,7 @@ namespace JamOut.Core
             }
 
             spawner.SpawnLevel(_currentLevel, _grid, _skins, mainCamera);
-            spawner.FitCameraToGrid(mainCamera, _currentLevel.width, _currentLevel.height);
-            _cameraRestPos = mainCamera.transform.position;
+            _cameraRestPos = spawner.FitCameraToGrid(mainCamera, _currentLevel.width, _currentLevel.height, animateIntro: true);
 
             _hud.SetLevelInfo(_currentLevel.id, _currentLevel.isBoss, _balance.Tier);
             _hud.SetDriverProfile(_save);
@@ -543,10 +545,19 @@ namespace JamOut.Core
 
         private void HandleVehicleTapped(Vehicle vehicle)
         {
-            if (_state != GameState.Playing || vehicle == null || vehicle.IsBlocker)
+            if (_state != GameState.Playing || vehicle == null || vehicle.IsBlocker || vehicle.IsAnimating)
             {
                 return;
             }
+
+            // Anti-double-count guard for rapid drag/tap bounces
+            float now = Time.realtimeSinceStartup;
+            if (vehicle.VehicleId == _lastAttemptVehicleId && now - _lastAttemptTime < 0.12f)
+            {
+                return;
+            }
+            _lastAttemptVehicleId = vehicle.VehicleId;
+            _lastAttemptTime = now;
 
             if (!_grid.TryGetVehicle(vehicle.VehicleId, out GridVehicleState state))
             {
@@ -556,17 +567,17 @@ namespace JamOut.Core
             _audio.PlayTap();
             _hud.ShowOnboardingHand(null);
 
+            // EVERY player movement attempt counts as 1 move (both valid exits AND wrong/blocked bumps!)
+            _movesRemaining = Mathf.Max(0, _movesRemaining - 1);
+            _movesUsed++;
+            _hud.SetMoves(_movesRemaining);
+
             if (PathChecker.CanExit(_grid, vehicle.VehicleId, out _, out int exitSteps))
             {
                 _grid.RemoveVehicle(vehicle.VehicleId);
                 _undoStack.Push(state);
                 _removedIds.Add(vehicle.VehicleId);
 
-                _movesRemaining = Mathf.Max(0, _movesRemaining - 1);
-                _movesUsed++;
-                _hud.SetMoves(_movesRemaining);
-
-                float now = Time.realtimeSinceStartup;
                 _combo = (now - _lastClearTime <= Constants.ComboWindowSeconds) ? _combo + 1 : 1;
                 _lastClearTime = now;
 
@@ -575,6 +586,10 @@ namespace JamOut.Core
                 {
                     _audio.PlayCombo(_combo);
                     _hud.ShowCombo(_combo);
+                }
+                else
+                {
+                    _hud.ShowNiceExitPopup(vehicle.HomeWorldPosition);
                 }
 
                 TriggerCameraShake(0.05f, 0.08f);
@@ -612,12 +627,18 @@ namespace JamOut.Core
             }
             else
             {
-                // Blocked path: bump, playful horn, shake, toast feedback (valid moves unchanged)
+                // Wrong / blocked move attempt: ALSO consumes 1 move and fails if 0 moves remain!
                 _combo = 0;
                 _audio.PlayBump();
                 TriggerCameraShake(0.16f, 0.14f);
                 vehicle.PlayBump(spawner.CellSize);
                 _hud.ShowBlockedFeedback();
+                _save.SaveMidLevelProgress(_currentLevel.id, _movesRemaining, _removedIds, _movesRemaining, _timeRemaining);
+
+                if (_movesRemaining <= 0 && _grid.MovableVehicleCount > 0)
+                {
+                    TriggerLevelFailed(outOfTime: false);
+                }
             }
         }
 
@@ -649,10 +670,11 @@ namespace JamOut.Core
             _save.ClearMidLevelProgress();
 
             int stars = _balance.ComputeStars(_movesUsed, _elapsedGameplayTime);
-            int baseCoins = 15 + (_currentLevel.isBoss ? 25 : 0) + stars * 5 + Mathf.Min(15, _combo * 2);
+            int baseCoins = 20 + (_currentLevel.isBoss ? 30 : 0) + (stars * 10) + (stars == 3 ? 15 : 0) + Mathf.Min(15, _combo * 2);
             _lastLevelCoinsEarned = baseCoins;
 
             _coins.AddCoins(baseCoins);
+            _hud.PlayCoinCollectBurst();
             _audio.PlayWin();
             _audio.PlayCoin();
             spawner.PlayWinConfetti(_currentLevel.width, _currentLevel.height);
@@ -690,9 +712,15 @@ namespace JamOut.Core
                 ApplyUndo();
                 _hud.SetPowerupCounts(_undosLeft, _hintsLeft);
             }
+            else if (_coins.TrySpendCoins(Constants.UndoCoinCost))
+            {
+                _audio.PlayCoin();
+                ApplyUndo();
+                _hud.SetPowerupCounts(_undosLeft, _hintsLeft);
+            }
             else
             {
-                _ads.ShowRewarded("undo", ApplyUndo);
+                _hud.ShowInfoToast($"NEED {Constants.UndoCoinCost} COINS!");
             }
         }
 
@@ -704,6 +732,8 @@ namespace JamOut.Core
 
             _grid.AddVehicle(last);
             _removedIds.Remove(last.Id);
+            _lastAttemptVehicleId = -1;
+            _lastAttemptTime = -999f;
             _movesRemaining = Mathf.Min(_balance.MaxMoves, _movesRemaining + 1);
             _movesUsed = Mathf.Max(0, _movesUsed - 1);
             _hud.SetMoves(_movesRemaining);
@@ -723,9 +753,15 @@ namespace JamOut.Core
                 ShowSolverHint();
                 _hud.SetPowerupCounts(_undosLeft, _hintsLeft);
             }
+            else if (_coins.TrySpendCoins(Constants.HintCoinCost))
+            {
+                _audio.PlayCoin();
+                ShowSolverHint();
+                _hud.SetPowerupCounts(_undosLeft, _hintsLeft);
+            }
             else
             {
-                _ads.ShowRewarded("hint", ShowSolverHint);
+                _hud.ShowInfoToast($"NEED {Constants.HintCoinCost} COINS!");
             }
         }
 

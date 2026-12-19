@@ -94,44 +94,41 @@ namespace JamOut.UI
                 TextAnchor.UpperLeft,
                 new Vector2(0.30f, 0.10f), new Vector2(0.95f, 0.48f), Vector2.zero, Vector2.zero, false);
 
-            // Coin badge (top-center-right)
-            RectTransform coinsPill = UiBuilderHelper.CreateRoundedPanel(
-                topBar, "HomeCoinsPill", Constants.VibrantOrange,
-                new Vector2(0.51f, 0.08f), new Vector2(0.81f, 0.92f), Vector2.zero, Vector2.zero,
-                glossy: true, raycastTarget: false, addShadow: true);
+            // Coin badge (top-center-right) using bespoke 3D Golden Coin (Color.white preserves metallic gold!)
+            RectTransform coinsPill = UiBuilderHelper.CreatePillPanel(
+                topBar, "HomeCoinsPill", new Color(0.10f, 0.16f, 0.36f, 0.94f),
+                new Vector2(0.51f, 0.08f), new Vector2(0.81f, 0.92f), Vector2.zero, Vector2.zero, false);
             UiBuilderHelper.CreateSpriteImage(
-                coinsPill, "CoinIcon", ProceduralUiArt.GetIconSprite(UiIconKind.Coin),
-                new Vector2(0.08f, 0.18f), new Vector2(0.38f, 0.82f), Vector2.zero, Vector2.zero, Constants.SunshineYellow);
+                coinsPill, "CoinIcon", ProceduralUiArt.GetGoldenCoinSprite(),
+                new Vector2(0.05f, 0.08f), new Vector2(0.40f, 0.92f), Vector2.zero, Vector2.zero, Color.white);
             _coinsText = UiBuilderHelper.CreateText(
-                coinsPill, "HomeCoinsText", "0", 24, Color.white,
+                coinsPill, "HomeCoinsText", "0", 24, Constants.SunshineYellow,
                 TextAnchor.MiddleLeft,
                 new Vector2(0.42f, 0.10f), new Vector2(0.94f, 0.90f), Vector2.zero, Vector2.zero);
 
-            // TOP RIGHT: Settings Gear button (separate!)
-            UiBuilderHelper.CreateButton(
-                topBar, "HomeSettingsBtn", "", Constants.SoftCyan,
-                Constants.DeepNavyInk, 26,
-                new Vector2(0.83f, 0.08f), new Vector2(1f, 0.92f), Vector2.zero, Vector2.zero,
+            // TOP RIGHT: Circular 3D Settings Gear button (separate!)
+            UiBuilderHelper.CreateCircleIconButton(
+                topBar, "HomeSettingsBtn", Constants.SoftCyan, Constants.DeepNavyInk, UiIconKind.Gear,
+                new Vector2(0.83f, 0.02f), new Vector2(1.00f, 0.98f),
                 () =>
                 {
                     _audio?.PlayButton();
                     OnSettingsClicked?.Invoke();
-                },
-                UiIconKind.Gear);
+                });
 
-            // Center hero Turbo Jam 3D logo
+            // Center hero unmodified original-color Turbo Jam 3D logo + subtle sunburst
             UiBuilderHelper.CreateSpriteImage(
-                _root, "HomeLogoGlow", ProceduralUiArt.GetSoftGlowSprite(),
-                new Vector2(0.05f, 0.56f), new Vector2(0.95f, 0.90f),
-                Vector2.zero, Vector2.zero, new Color(0.24f, 0.86f, 0.98f, 0.38f));
+                _root, "HomeLogoGlow", ProceduralUiArt.GetSunburstSprite(),
+                new Vector2(0.00f, 0.52f), new Vector2(1.00f, 0.93f),
+                Vector2.zero, Vector2.zero, new Color(1f, 0.90f, 0.42f, 0.28f));
 
             Sprite logoSprite = Resources.Load<Sprite>("Art/TurboJam_Logo");
             if (logoSprite != null)
             {
                 _logoRt = UiBuilderHelper.CreateSpriteImage(
                     _root, "HomeGameLogo", logoSprite,
-                    new Vector2(0.11f, 0.56f), new Vector2(0.89f, 0.87f),
-                    Vector2.zero, Vector2.zero);
+                    new Vector2(0.10f, 0.56f), new Vector2(0.90f, 0.87f),
+                    Vector2.zero, Vector2.zero, Color.white);
             }
             else
             {

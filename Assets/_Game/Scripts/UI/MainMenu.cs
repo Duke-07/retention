@@ -173,7 +173,7 @@ namespace JamOut.UI
         private void CycleCategory(int delta)
         {
             _audio?.PlayButton();
-            _previewCategoryIndex = (_previewCategoryIndex + delta + 10) % 10;
+            _previewCategoryIndex = (_previewCategoryIndex + delta + Vehicle.CategoryCount) % Vehicle.CategoryCount;
             UpdateShowroomVehicle();
             Refresh();
         }
@@ -309,7 +309,7 @@ namespace JamOut.UI
         private void UpdateShowroomVehicle()
         {
             if (_showroomVehicle == null) return;
-            VehicleCategory cat = (VehicleCategory)Mathf.Clamp(_previewCategoryIndex, 0, 9);
+            VehicleCategory cat = (VehicleCategory)Mathf.Clamp(_previewCategoryIndex, 0, Vehicle.CategoryCount - 1);
             SkinSetDefinition activeSkin = _skins != null ? _skins.GetActiveSkin() : null;
             Color col = VehicleSkin.ResolveVehicleColor("car", _previewCategoryIndex, activeSkin, _skins != null && _skins.UseIndianTrafficTheme);
             _showroomVehicle.ConfigureShowroomPreview(cat, col, 1.0f, _skins != null && _skins.UseIndianTrafficTheme);
@@ -325,7 +325,7 @@ namespace JamOut.UI
             if (_categoryLabelText != null)
             {
                 string catName = Vehicle.CategoryDisplayNames[_previewCategoryIndex];
-                _categoryLabelText.text = $"{catName} ({_previewCategoryIndex + 1}/10)";
+                _categoryLabelText.text = $"{catName} ({_previewCategoryIndex + 1}/{Vehicle.CategoryCount})";
             }
 
             if (_equipCategoryBtnText != null && _skins != null)
@@ -361,7 +361,7 @@ namespace JamOut.UI
                 }
                 else
                 {
-                    _skinLabels[i].text = $"{def.name}\n{def.coinCost}c / AD";
+                    _skinLabels[i].text = $"{def.name}\n{def.coinCost} COINS";
                 }
             }
         }

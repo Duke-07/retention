@@ -136,27 +136,27 @@ namespace JamOut.Levels
             switch (tier)
             {
                 case DifficultyTier.Easy:
-                    extraMoves = Mathf.Max(4, Mathf.CeilToInt(vehicles * 0.50f));
-                    baseTime = 30f;
-                    secPerVehicle = 4.4f;
+                    extraMoves = Mathf.Max(5, Mathf.CeilToInt(vehicles * 0.60f));
+                    baseTime = 32f;
+                    secPerVehicle = 4.5f;
                     secPerDepth = 2.0f;
                     break;
                 case DifficultyTier.Medium:
-                    extraMoves = Mathf.Max(3, Mathf.CeilToInt(vehicles * 0.35f));
-                    baseTime = 26f;
-                    secPerVehicle = 3.5f;
+                    extraMoves = Mathf.Max(4, Mathf.CeilToInt(vehicles * 0.45f));
+                    baseTime = 28f;
+                    secPerVehicle = 3.6f;
                     secPerDepth = 1.8f;
                     break;
                 case DifficultyTier.Hard:
-                    extraMoves = Mathf.Max(2, Mathf.CeilToInt(vehicles * 0.25f));
-                    baseTime = 24f;
-                    secPerVehicle = 2.9f;
+                    extraMoves = Mathf.Max(3, Mathf.CeilToInt(vehicles * 0.30f));
+                    baseTime = 26f;
+                    secPerVehicle = 3.0f;
                     secPerDepth = 1.5f;
                     break;
                 default:
-                    extraMoves = Mathf.Max(1, Mathf.CeilToInt(vehicles * 0.18f));
-                    baseTime = 22f;
-                    secPerVehicle = 2.5f;
+                    extraMoves = Mathf.Max(2, Mathf.CeilToInt(vehicles * 0.22f));
+                    baseTime = 24f;
+                    secPerVehicle = 2.6f;
                     secPerDepth = 1.4f;
                     break;
             }

@@ -113,8 +113,8 @@ namespace JamOut.UI
             _qualityBtnText = qualityBtn.GetComponentInChildren<Text>();
 
             UiBuilderHelper.CreateButton(
-                _card, "PrivacyBtn", "PRIVACY POLICY", new Color(0.24f, 0.46f, 0.88f, 1f), Color.white, 22,
-                new Vector2(0.10f, 0.29f), new Vector2(0.48f, 0.38f), Vector2.zero, Vector2.zero,
+                _card, "PrivacyBtn", "PRIVACY POLICY", new Color(0.24f, 0.46f, 0.88f, 1f), Color.white, 24,
+                new Vector2(0.10f, 0.29f), new Vector2(0.90f, 0.38f), Vector2.zero, Vector2.zero,
                 () =>
                 {
                     _audio?.PlayButton();
@@ -122,23 +122,8 @@ namespace JamOut.UI
                     if (_privacyOverlay != null) _privacyOverlay.gameObject.SetActive(true);
                 });
 
-            Button restoreBtn = UiBuilderHelper.CreateButton(
-                _card, "RestoreBtn", "RESTORE", new Color(0.24f, 0.46f, 0.88f, 1f), Color.white, 22,
-                new Vector2(0.52f, 0.29f), new Vector2(0.90f, 0.38f), Vector2.zero, Vector2.zero,
-                () =>
-                {
-                    _audio?.PlayButton();
-                    _iap?.RestorePurchases(ok =>
-                    {
-                        if (_restoreStatusText != null)
-                        {
-                            _restoreStatusText.text = ok ? "Purchases restored!" : "No prior purchases found on device.";
-                        }
-                        RefreshLabels();
-                    });
-                });
             _restoreStatusText = UiBuilderHelper.CreateText(
-                _card, "RestoreStatusText", "", 17, Constants.SoftCyan,
+                _card, "RestoreStatusText", "All progress & coins save locally on device.", 17, Constants.SoftCyan,
                 TextAnchor.MiddleCenter,
                 new Vector2(0.10f, 0.24f), new Vector2(0.90f, 0.285f), Vector2.zero, Vector2.zero, false);
 
@@ -252,7 +237,6 @@ namespace JamOut.UI
         {
             if (_privacyOverlay != null) _privacyOverlay.gameObject.SetActive(false);
             if (_resetConfirmOverlay != null) _resetConfirmOverlay.gameObject.SetActive(false);
-            if (_restoreStatusText != null) _restoreStatusText.text = "";
             RefreshLabels();
             _root?.gameObject.SetActive(true);
             if (_card != null) StartCoroutine(UiBuilderHelper.AnimatePopupIn(_card));

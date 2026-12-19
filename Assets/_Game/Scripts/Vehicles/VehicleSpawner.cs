@@ -9,7 +9,7 @@ namespace JamOut.Vehicles
 {
     public sealed class VehicleSpawner : MonoBehaviour
     {
-        [SerializeField] private float cellSize = 1.18f;
+        [SerializeField] private float cellSize = 1.20f;
 
         private readonly Queue<Vehicle> _vehiclePool = new Queue<Vehicle>();
         private readonly Dictionary<int, Vehicle> _activeVehicles = new Dictionary<int, Vehicle>();
@@ -22,6 +22,7 @@ namespace JamOut.Vehicles
         private Transform _vehiclesRoot;
         private Transform _poolRoot;
         private ParticleSystem _confettiPs;
+        private Coroutine _camGlideRoutine;
         private bool _reducedEffects;
 
         public float CellSize => cellSize;
@@ -40,19 +41,19 @@ namespace JamOut.Vehicles
             {
                 var item = _animatedProps[i];
                 if (item.tr == null) continue;
-                if (item.mode == 1) // Gentle drifting cloud
+                if (item.mode == 1) // Gentle swaying cloud
                 {
-                    float swayX = Mathf.Sin(t * 0.42f + item.phase) * 0.28f;
-                    item.tr.position = item.basePos + new Vector3(swayX, Mathf.Sin(t * 0.75f + item.phase) * 0.08f, 0f);
+                    item.tr.position = item.basePos + new Vector3(Mathf.Sin(t * 0.35f + item.phase) * 0.25f, 0f, 0f);
                 }
-                else if (item.mode == 2) // Toy boat / flag gently rocking
+                else if (item.mode == 2) // Bobbing boat in harbor
                 {
-                    item.tr.position = item.basePos + new Vector3(0f, Mathf.Sin(t * 1.5f + item.phase) * 0.08f, 0f);
-                    item.tr.rotation = Quaternion.Euler(Mathf.Sin(t * 1.4f + item.phase) * 3f, item.phase * 15f, 0f);
+                    item.tr.position = item.basePos + new Vector3(0f, Mathf.Sin(t * 1.4f + item.phase) * 0.08f, 0f);
+                    item.tr.rotation = Quaternion.Euler(Mathf.Sin(t * 1.3f + item.phase) * 3f, item.phase * 12f, 0f);
                 }
-                else // Bobbing balloon
+                else // Subtle toll gate breathing/beacon
                 {
-                    item.tr.position = item.basePos + new Vector3(0f, Mathf.Sin(t * 2.1f + item.phase) * 0.14f, 0f);
+                    float s = 1f + Mathf.Sin(t * 3.5f + item.phase) * 0.08f;
+                    item.tr.localScale = new Vector3(s, s, s);
                 }
             }
         }
@@ -92,10 +93,7 @@ namespace JamOut.Vehicles
 
             for (int i = 0; i < _boardObjects.Count; i++)
             {
-                if (_boardObjects[i] != null)
-                {
-                    Destroy(_boardObjects[i]);
-                }
+                if (_boardObjects[i] != null) Destroy(_boardObjects[i]);
             }
             _boardObjects.Clear();
             _animatedProps.Clear();
@@ -108,7 +106,7 @@ namespace JamOut.Vehicles
 
             WorldTheme world = LevelDifficulty.GetWorldForLevel(level.id);
             ApplyWorldLightingAndSky(world, cam);
-            BuildThemedDioramaBoard(level.width, level.height, world);
+            BuildRealisticParkingFacility(level.width, level.height, grid, world);
 
             SkinSetDefinition activeSkin = skinManager != null ? skinManager.GetActiveSkin() : null;
             bool useIndian = skinManager != null && skinManager.UseIndianTrafficTheme;
@@ -132,26 +130,59 @@ namespace JamOut.Vehicles
             _vehiclePool.Enqueue(v);
         }
 
-        public void FitCameraToGrid(Camera cam, int width, int height)
+        public Vector3 FitCameraToGrid(Camera cam, int width, int height, bool animateIntro = false)
         {
-            if (cam == null) return;
+            if (cam == null) return Vector3.zero;
 
             cam.orthographic = true;
-            // Rich Clash-inspired 3D isometric tilt angle
-            cam.transform.rotation = Quaternion.Euler(52f, 0f, 0f);
+            // Elevated diagonal isometric parking-lot camera (inspired by reference images 2 & 3!)
+            cam.transform.rotation = Quaternion.Euler(49f, -18f, 0f);
 
             float centerX = (width - 1) * 0.5f * cellSize;
             float centerZ = (height - 1) * 0.5f * cellSize;
-            Vector3 target = new Vector3(centerX, 0f, centerZ - cellSize * 0.25f);
-            cam.transform.position = target - cam.transform.forward * 24f;
+            Vector3 target = new Vector3(centerX, 0f, centerZ - cellSize * 0.15f);
+            Vector3 finalPos = target - cam.transform.forward * 26f;
 
-            float worldW = (width + 2.2f) * cellSize;
-            float worldH = (height + 3.0f) * cellSize;
+            float worldW = (width + 3.8f) * cellSize;
+            float worldH = (height + 4.4f) * cellSize;
             float aspect = Mathf.Max(0.45f, cam.aspect);
 
             float orthoForWidth = (worldW * 0.5f) / aspect;
-            float orthoForHeight = (worldH * 0.5f) * Mathf.Sin(52f * Mathf.Deg2Rad);
-            cam.orthographicSize = Mathf.Max(orthoForWidth, orthoForHeight, 4.6f);
+            float orthoForHeight = (worldH * 0.5f) * Mathf.Sin(49f * Mathf.Deg2Rad);
+            float finalSize = Mathf.Max(orthoForWidth, orthoForHeight, 5.2f);
+
+            if (_camGlideRoutine != null)
+            {
+                StopCoroutine(_camGlideRoutine);
+                _camGlideRoutine = null;
+            }
+
+            if (animateIntro && !_reducedEffects)
+            {
+                cam.transform.position = finalPos;
+                _camGlideRoutine = StartCoroutine(CameraZoomInRoutine(cam, finalSize * 1.12f, finalSize, 0.42f));
+            }
+            else
+            {
+                cam.transform.position = finalPos;
+                cam.orthographicSize = finalSize;
+            }
+            return finalPos;
+        }
+
+        private System.Collections.IEnumerator CameraZoomInRoutine(Camera cam, float startSize, float targetSize, float duration)
+        {
+            float t = 0f;
+            while (t < duration && cam != null)
+            {
+                t += Time.unscaledDeltaTime;
+                float u = Mathf.Clamp01(t / duration);
+                float eased = 1f - Mathf.Pow(1f - u, 3f);
+                cam.orthographicSize = Mathf.Lerp(startSize, targetSize, eased);
+                yield return null;
+            }
+            if (cam != null) cam.orthographicSize = targetSize;
+            _camGlideRoutine = null;
         }
 
         public void SpawnExitDust(Vector3 worldPos, Color? tintColor = null)
@@ -162,24 +193,22 @@ namespace JamOut.Vehicles
             ps.transform.position = worldPos + Vector3.up * 0.25f;
 
             var main = ps.main;
-            Color primary = tintColor ?? new Color(1.00f, 0.88f, 0.22f, 1f);
-            main.startColor = new ParticleSystem.MinMaxGradient(primary, Color.white);
+            Color primary = Color.white;
+            Color secondary = tintColor ?? new Color(0.95f, 0.95f, 0.98f, 0.85f);
+            main.startColor = new ParticleSystem.MinMaxGradient(primary, Color.Lerp(primary, secondary, 0.35f));
 
             ps.gameObject.SetActive(true);
             ps.Play();
-            StartCoroutine(RecycleDustLater(ps, 0.8f));
+            StartCoroutine(RecycleDustLater(ps, 0.85f));
         }
 
         public void PlayWinConfetti(int width, int height)
         {
             EnsureRoots();
-            if (_confettiPs == null)
-            {
-                _confettiPs = CreateConfettiSystem();
-            }
+            if (_confettiPs == null) _confettiPs = CreateConfettiSystem();
             float centerX = (width - 1) * 0.5f * cellSize;
             float centerZ = (height - 1) * 0.5f * cellSize;
-            _confettiPs.transform.position = new Vector3(centerX, 2.6f, centerZ);
+            _confettiPs.transform.position = new Vector3(centerX, 2.8f, centerZ);
             _confettiPs.Play();
         }
 
@@ -196,10 +225,7 @@ namespace JamOut.Vehicles
 
         private Vehicle RentVehicle()
         {
-            if (_vehiclePool.Count > 0)
-            {
-                return _vehiclePool.Dequeue();
-            }
+            if (_vehiclePool.Count > 0) return _vehiclePool.Dequeue();
             var go = new GameObject("Vehicle");
             go.AddComponent<BoxCollider>();
             return go.AddComponent<Vehicle>();
@@ -212,20 +238,20 @@ namespace JamOut.Vehicles
             switch (world)
             {
                 case WorldTheme.CandyHarbor:
-                    sky = new Color(0.18f, 0.80f, 0.96f, 1f);
-                    ambient = new Color(0.72f, 0.82f, 0.90f, 1f);
+                    sky = new Color(0.24f, 0.78f, 0.94f, 1f);
+                    ambient = new Color(0.76f, 0.84f, 0.90f, 1f);
                     break;
                 case WorldTheme.TwilightCity:
-                    sky = new Color(0.24f, 0.19f, 0.56f, 1f);
-                    ambient = new Color(0.66f, 0.64f, 0.88f, 1f);
+                    sky = new Color(0.22f, 0.20f, 0.48f, 1f);
+                    ambient = new Color(0.70f, 0.68f, 0.88f, 1f);
                     break;
                 case WorldTheme.RoyalGrandPrix:
-                    sky = new Color(0.98f, 0.52f, 0.28f, 1f);
-                    ambient = new Color(0.84f, 0.72f, 0.68f, 1f);
+                    sky = new Color(0.95f, 0.62f, 0.36f, 1f);
+                    ambient = new Color(0.86f, 0.78f, 0.70f, 1f);
                     break;
-                default: // Sunny Suburbs
-                    sky = Constants.SkyBackdropColor;
-                    ambient = new Color(0.72f, 0.78f, 0.86f, 1f);
+                default: // Sunny Indian City Parking
+                    sky = new Color(0.32f, 0.74f, 0.98f, 1f);
+                    ambient = new Color(0.78f, 0.80f, 0.82f, 1f);
                     break;
             }
 
@@ -237,269 +263,431 @@ namespace JamOut.Vehicles
             RenderSettings.ambientLight = ambient;
         }
 
-        private void BuildThemedDioramaBoard(int width, int height, WorldTheme world)
+        private void BuildRealisticParkingFacility(int width, int height, GridModel grid, WorldTheme world)
         {
             Material bodyMat = VehicleSkin.GetSharedBodyMaterial();
-            Material tileMat = VehicleSkin.GetSharedTileMaterial();
+            Material concreteMat = world == WorldTheme.CandyHarbor
+                ? VehicleSkin.GetSharedHexPaverMaterial()
+                : VehicleSkin.GetSharedConcreteMaterial();
+            Material asphaltMat = VehicleSkin.GetSharedAsphaltMaterial();
+            Material hazardMat = VehicleSkin.GetSharedHazardStripeMaterial();
             var mpb = new MaterialPropertyBlock();
 
             float centerX = (width - 1) * 0.5f * cellSize;
             float centerZ = (height - 1) * 0.5f * cellSize;
+            float lotW = width * cellSize + 0.55f;
+            float lotH = height * cellSize + 0.55f;
+            float roadWidth = 2.65f * cellSize;
 
-            ResolveWorldPalette(
+            ResolveParkingColors(
                 world,
-                out Color outerFloor,
-                out Color islandCliff,
-                out Color curbColor,
-                out Color roadBed,
-                out Color tileA,
-                out Color tileB);
+                out Color groundMatColor,
+                out Color asphaltColor,
+                out Color lotSlabColor,
+                out Color stripeColor,
+                out Color sidewalkColor,
+                out Color curbAccentColor);
 
-            // Outer horizon floor
+            // 1. Wide distant ground plane (grass/city lawn or harbor water)
             CreateBoardBlock(
-                "OuterMeadowFloor", PrimitiveType.Cube,
-                new Vector3(centerX, -0.78f, centerZ),
-                new Vector3((width + 24f) * cellSize, 0.20f, (height + 24f) * cellSize),
-                bodyMat, outerFloor, mpb);
+                "OuterGroundPlane", PrimitiveType.Cube,
+                new Vector3(centerX, -0.30f, centerZ),
+                new Vector3((width + 26f) * cellSize, 0.14f, (height + 26f) * cellSize),
+                bodyMat, groundMatColor, mpb);
 
-            // Raised Clash-style diorama island base underneath puzzle arena
-            float islandW = (width + 2.2f) * cellSize;
-            float islandH = (height + 2.2f) * cellSize;
+            // 2. Surrounding 4-lane dark asphalt road loop around the parking facility
+            float outerRoadW = lotW + roadWidth * 2f;
+            float outerRoadH = lotH + roadWidth * 2f;
             CreateBoardBlock(
-                "DioramaIslandCliff", PrimitiveType.Cube,
-                new Vector3(centerX, -0.52f, centerZ),
-                new Vector3(islandW, 0.36f, islandH),
-                bodyMat, islandCliff, mpb);
+                "PerimeterAsphaltRoad", PrimitiveType.Cube,
+                new Vector3(centerX, -0.17f, centerZ),
+                new Vector3(outerRoadW, 0.14f, outerRoadH),
+                asphaltMat, asphaltColor, mpb);
 
+            // 3. Elevated Concrete / Interlocking Paver Parking Lot Slab (NO checkerboard squares!)
             CreateBoardBlock(
-                "DioramaCurbPlatform", PrimitiveType.Cube,
-                new Vector3(centerX, -0.28f, centerZ),
-                new Vector3((width + 1.45f) * cellSize, 0.16f, (height + 1.45f) * cellSize),
-                tileMat, curbColor, mpb);
+                "ParkingLotSlab", PrimitiveType.Cube,
+                new Vector3(centerX, -0.055f, centerZ),
+                new Vector3(lotW, 0.12f, lotH),
+                concreteMat, lotSlabColor, mpb);
 
-            // Dark recessed asphalt puzzle bed
-            CreateBoardBlock(
-                "RoadGroutBed", PrimitiveType.Cube,
-                new Vector3(centerX, -0.14f, centerZ),
-                new Vector3((width + 0.36f) * cellSize, 0.14f, (height + 0.36f) * cellSize),
-                bodyMat, roadBed, mpb);
+            // 4. Painted White & Yellow Parking Stall Markings (crisp bay lines matching reference images)
+            BuildParkingMarkings(width, height, centerX, centerZ, grid, stripeColor, bodyMat, mpb);
 
-            // 3D bevelled paver tiles sitting proudly above the road bed
-            for (int x = 0; x < width; x++)
-            {
-                for (int y = 0; y < height; y++)
-                {
-                    Color col = (x + y) % 2 == 0 ? tileA : tileB;
-                    CreateBoardBlock(
-                        $"Tile_{x}_{y}", PrimitiveType.Cube,
-                        new Vector3(x * cellSize, -0.04f, y * cellSize),
-                        new Vector3(cellSize * 0.90f, 0.11f, cellSize * 0.90f),
-                        tileMat, col, mpb);
-                }
-            }
+            // 5. Road Lane Markings: Double yellow center lines, crosswalk zebra stripes & white directional arrows
+            BuildPerimeterRoadMarkings(centerX, centerZ, lotW, lotH, roadWidth, bodyMat, mpb);
 
-            // Colorful trim curb markers & exit arrows along perimeter
-            float outerTrimX = (width + 0.62f) * 0.5f * cellSize;
-            float outerTrimZ = (height + 0.62f) * 0.5f * cellSize;
-            for (int x = 0; x < width; x++)
-            {
-                Color accent = Constants.RainbowAccentColors[x % Constants.RainbowAccentColors.Length];
-                float wx = x * cellSize;
-                CreateBoardBlock($"ExitStripN_{x}", PrimitiveType.Cube, new Vector3(wx, -0.14f, centerZ + outerTrimZ), new Vector3(cellSize * 0.55f, 0.05f, 0.14f), bodyMat, accent, mpb);
-                CreateBoardBlock($"ExitStripS_{x}", PrimitiveType.Cube, new Vector3(wx, -0.14f, centerZ - outerTrimZ), new Vector3(cellSize * 0.55f, 0.05f, 0.14f), bodyMat, accent, mpb);
-            }
-            for (int y = 0; y < height; y++)
-            {
-                Color accent = Constants.RainbowAccentColors[(y + 3) % Constants.RainbowAccentColors.Length];
-                float wz = y * cellSize;
-                CreateBoardBlock($"ExitStripW_{y}", PrimitiveType.Cube, new Vector3(centerX - outerTrimX, -0.14f, wz), new Vector3(0.14f, 0.05f, cellSize * 0.55f), bodyMat, accent, mpb);
-                CreateBoardBlock($"ExitStripE_{y}", PrimitiveType.Cube, new Vector3(centerX + outerTrimX, -0.14f, wz), new Vector3(0.14f, 0.05f, cellSize * 0.55f), bodyMat, accent, mpb);
-            }
+            // 6. Yellow/Black Striped Parking Curb Bumpers + Red/White Toll Boom Gates at exit corners
+            BuildCurbsAndTollGates(centerX, centerZ, lotW, lotH, hazardMat, bodyMat, curbAccentColor, mpb);
 
-            // Corner pillars + themed environment props around island
-            BuildCornerDecorations(width, height, centerX, centerZ, world, bodyMat, mpb);
+            // 7. Surrounding City Blocks: Raised sidewalk islands, multi-story buildings with windows, lush trees & decor!
+            BuildCitySurroundings(width, height, centerX, centerZ, lotW, lotH, roadWidth, world, bodyMat, asphaltMat, sidewalkColor, curbAccentColor, mpb);
         }
 
-        private static void ResolveWorldPalette(
+        private static void ResolveParkingColors(
             WorldTheme world,
-            out Color outerFloor,
-            out Color islandCliff,
-            out Color curbColor,
-            out Color roadBed,
-            out Color tileA,
-            out Color tileB)
+            out Color groundMatColor,
+            out Color asphaltColor,
+            out Color lotSlabColor,
+            out Color stripeColor,
+            out Color sidewalkColor,
+            out Color curbAccentColor)
         {
             switch (world)
             {
                 case WorldTheme.CandyHarbor:
-                    outerFloor = new Color(0.14f, 0.76f, 0.96f, 1f); // Lagoon ocean
-                    islandCliff = new Color(0.96f, 0.80f, 0.54f, 1f); // Sandy beach
-                    curbColor = new Color(1.00f, 0.56f, 0.64f, 1f); // Coral boardwalk
-                    roadBed = new Color(0.16f, 0.24f, 0.44f, 1f);
-                    tileA = new Color(0.96f, 0.98f, 1.00f, 1f);
-                    tileB = new Color(0.76f, 0.94f, 1.00f, 1f);
+                    groundMatColor = new Color(0.16f, 0.78f, 0.94f, 1f); // Harbor sea water
+                    asphaltColor = new Color(0.28f, 0.30f, 0.34f, 1f);
+                    lotSlabColor = new Color(0.76f, 0.76f, 0.78f, 1f);   // Harbor hex paver gray
+                    stripeColor = new Color(0.98f, 0.98f, 0.96f, 1f);
+                    sidewalkColor = new Color(0.92f, 0.86f, 0.74f, 1f);
+                    curbAccentColor = new Color(0.98f, 0.30f, 0.32f, 1f);
                     break;
                 case WorldTheme.TwilightCity:
-                    outerFloor = new Color(0.22f, 0.16f, 0.48f, 1f); // Evening city bay
-                    islandCliff = new Color(0.32f, 0.22f, 0.62f, 1f); // Purple plaza stone
-                    curbColor = new Color(0.24f, 0.78f, 0.98f, 1f); // Electric cyan trim
-                    roadBed = new Color(0.12f, 0.14f, 0.30f, 1f);
-                    tileA = new Color(0.90f, 0.88f, 1.00f, 1f);
-                    tileB = new Color(0.76f, 0.74f, 0.98f, 1f);
+                    groundMatColor = new Color(0.18f, 0.20f, 0.34f, 1f);
+                    asphaltColor = new Color(0.22f, 0.24f, 0.30f, 1f);
+                    lotSlabColor = new Color(0.46f, 0.48f, 0.56f, 1f);   // Sleek slate deck
+                    stripeColor = new Color(0.98f, 0.86f, 0.24f, 1f);    // Illuminated yellow stall stripes
+                    sidewalkColor = new Color(0.72f, 0.70f, 0.80f, 1f);
+                    curbAccentColor = new Color(0.24f, 0.86f, 0.98f, 1f);
                     break;
                 case WorldTheme.RoyalGrandPrix:
-                    outerFloor = new Color(0.28f, 0.64f, 0.34f, 1f); // Stadium turf
-                    islandCliff = new Color(0.86f, 0.30f, 0.36f, 1f); // Red circuit base
-                    curbColor = new Color(1.00f, 0.82f, 0.16f, 1f); // Golden racing rim
-                    roadBed = new Color(0.14f, 0.16f, 0.24f, 1f);
-                    tileA = new Color(0.98f, 0.95f, 0.86f, 1f);
-                    tileB = new Color(0.92f, 0.86f, 0.74f, 1f);
+                    groundMatColor = new Color(0.26f, 0.68f, 0.36f, 1f);
+                    asphaltColor = new Color(0.26f, 0.28f, 0.32f, 1f);
+                    lotSlabColor = new Color(0.68f, 0.66f, 0.62f, 1f);   // Warm paddock concrete
+                    stripeColor = new Color(1.00f, 0.92f, 0.36f, 1f);
+                    sidewalkColor = new Color(0.94f, 0.90f, 0.82f, 1f);
+                    curbAccentColor = new Color(0.95f, 0.24f, 0.24f, 1f);
                     break;
-                default: // Sunny Suburbs
-                    outerFloor = Constants.GrassMeadowColor;
-                    islandCliff = new Color(0.48f, 0.86f, 0.50f, 1f);
-                    curbColor = new Color(0.98f, 0.84f, 0.38f, 1f);
-                    roadBed = Constants.RoadFrameColor;
-                    tileA = Constants.GroundTileColorA;
-                    tileB = Constants.GroundTileColorB;
+                default: // Sunny Suburbs / Indian City Parking (matches Reference Image 2!)
+                    groundMatColor = new Color(0.56f, 0.82f, 0.62f, 1f); // Soft park mint-grass around sidewalks
+                    asphaltColor = new Color(0.29f, 0.31f, 0.35f, 1f);   // Realistic charcoal asphalt
+                    lotSlabColor = new Color(0.66f, 0.62f, 0.57f, 1f);   // Warm concrete parking slab
+                    stripeColor = new Color(0.98f, 0.97f, 0.94f, 1f);    // Crisp white bay lines
+                    sidewalkColor = new Color(0.93f, 0.89f, 0.80f, 1f);  // Cream stone sidewalk
+                    curbAccentColor = new Color(0.88f, 0.24f, 0.26f, 1f);// Red city sidewalk curb
                     break;
             }
         }
 
-        private void BuildCornerDecorations(
+        private void BuildParkingMarkings(
             int width,
             int height,
             float centerX,
             float centerZ,
-            WorldTheme world,
+            GridModel grid,
+            Color stripeColor,
             Material mat,
             MaterialPropertyBlock mpb)
         {
-            float halfW = (width * 0.5f + 0.92f) * cellSize;
-            float halfH = (height * 0.5f + 0.92f) * cellSize;
-            Vector3[] corners =
-            {
-                new Vector3(centerX - halfW, 0.0f, centerZ - halfH),
-                new Vector3(centerX + halfW, 0.0f, centerZ - halfH),
-                new Vector3(centerX - halfW, 0.0f, centerZ + halfH),
-                new Vector3(centerX + halfW, 0.0f, centerZ + halfH)
-            };
+            const float y = 0.009f;
+            float lineW = 0.065f;
+            Color yellowMark = new Color(0.98f, 0.82f, 0.16f, 1f);
 
-            Color[] foliageColors = world == WorldTheme.TwilightCity
-                ? new[] { new Color(1.00f, 0.50f, 0.78f, 1f), new Color(0.68f, 0.44f, 1.00f, 1f), new Color(0.32f, 0.86f, 1.00f, 1f), new Color(1.00f, 0.72f, 0.24f, 1f) }
-                : world == WorldTheme.CandyHarbor
-                ? new[] { new Color(0.22f, 0.86f, 0.46f, 1f), new Color(1.00f, 0.44f, 0.58f, 1f), new Color(1.00f, 0.82f, 0.16f, 1f), new Color(0.20f, 0.82f, 0.96f, 1f) }
-                : new[] { new Color(0.22f, 0.86f, 0.42f, 1f), new Color(0.34f, 0.90f, 0.48f, 1f), new Color(1.00f, 0.78f, 0.18f, 1f), new Color(0.22f, 0.76f, 1.00f, 1f) };
-
-            for (int i = 0; i < corners.Length; i++)
+            // Subtle bay guide lines dividing cells (crisp painted T / | lines rather than solid checkerboard boxes)
+            for (int x = 0; x <= width; x++)
             {
-                SpawnToyTree(corners[i], foliageColors[i], mat, mpb);
-                if (i % 2 == 0)
+                float wx = (x - 0.5f) * cellSize;
+                bool isOuter = (x == 0 || x == width);
+                CreateBoardBlock(
+                    $"BayLineV_{x}", PrimitiveType.Cube,
+                    new Vector3(wx, y, centerZ),
+                    new Vector3(isOuter ? lineW * 1.4f : lineW, 0.008f, height * cellSize - 0.12f),
+                    mat, isOuter ? yellowMark : stripeColor, mpb);
+            }
+
+            // Horizontal dashed tick separators so stalls feel realistic and readable without clutter
+            for (int yIdx = 0; yIdx <= height; yIdx++)
+            {
+                float wz = (yIdx - 0.5f) * cellSize;
+                bool isOuter = (yIdx == 0 || yIdx == height);
+                if (isOuter)
                 {
-                    SpawnBalloon(corners[i] + new Vector3(i == 0 ? -0.65f : 0.65f, 1.15f, 0f), Constants.RainbowAccentColors[i * 2], i * 1.1f, mat, mpb);
+                    CreateBoardBlock(
+                        $"BayLineH_{yIdx}", PrimitiveType.Cube,
+                        new Vector3(centerX, y, wz),
+                        new Vector3(width * cellSize - 0.12f, 0.008f, lineW * 1.4f),
+                        mat, yellowMark, mpb);
+                }
+                else
+                {
+                    for (int x = 0; x < width; x++)
+                    {
+                        float wx = x * cellSize;
+                        CreateBoardBlock(
+                            $"BayTick_{x}_{yIdx}", PrimitiveType.Cube,
+                            new Vector3(wx, y, wz),
+                            new Vector3(cellSize * 0.42f, 0.008f, lineW * 0.78f),
+                            mat, new Color(stripeColor.r, stripeColor.g, stripeColor.b, 0.82f), mpb);
+                    }
                 }
             }
 
-            // World-specific signature miniature landmarks flanking left/right sides safely outside exit lanes
-            float sideOffset = halfW + 1.45f;
-            if (world == WorldTheme.SunnySuburbs)
+            // Painted directional lane arrows on the parking lot exit spots underneath vehicles (subtle white chevrons)
+            if (grid != null)
             {
-                SpawnMiniCottage(new Vector3(centerX - sideOffset, -0.58f, centerZ + 1.6f), new Color(1.00f, 0.42f, 0.48f, 1f), mat, mpb);
-                SpawnMiniCottage(new Vector3(centerX + sideOffset, -0.58f, centerZ - 1.6f), new Color(0.24f, 0.74f, 1.00f, 1f), mat, mpb);
+                foreach (GridVehicleState v in grid.Vehicles.Values)
+                {
+                    if (v.IsBlocker) continue;
+                    Vector2Int front = v.FrontCell;
+                    Vector2Int d = v.Direction.ToVector();
+                    Vector3 arrowPos = new Vector3((front.x + d.x * 0.2f) * cellSize, y + 0.002f, (front.y + d.y * 0.2f) * cellSize);
+                    float yaw = v.Direction.ToYawDegrees();
+                    GameObject arrow = CreateBoardBlock(
+                        $"FloorArrow_{v.Id}", PrimitiveType.Cube,
+                        arrowPos, new Vector3(0.14f, 0.006f, 0.24f),
+                        mat, yellowMark, mpb);
+                    arrow.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+                }
             }
-            else if (world == WorldTheme.CandyHarbor)
-            {
-                SpawnMiniBoat(new Vector3(centerX - sideOffset - 0.5f, -0.55f, centerZ + 1.2f), 0.3f, mat, mpb);
-                SpawnMiniBoat(new Vector3(centerX + sideOffset + 0.5f, -0.55f, centerZ - 1.2f), 2.1f, mat, mpb);
-            }
-            else if (world == WorldTheme.TwilightCity)
-            {
-                SpawnCityTower(new Vector3(centerX - sideOffset, -0.58f, centerZ + 1.5f), new Color(0.45f, 0.34f, 0.96f, 1f), mat, mpb);
-                SpawnCityTower(new Vector3(centerX + sideOffset, -0.58f, centerZ - 1.5f), new Color(0.22f, 0.72f, 0.98f, 1f), mat, mpb);
-            }
-            else
-            {
-                SpawnGrandPrixStand(new Vector3(centerX - sideOffset, -0.58f, centerZ), mat, mpb);
-                SpawnGrandPrixStand(new Vector3(centerX + sideOffset, -0.58f, centerZ), mat, mpb);
-            }
-
-            // Fluffy sky clouds floating serenely outside left/right frame
-            SpawnFluffyCloud(new Vector3(centerX - halfW - 2.1f, 2.0f, centerZ + 0.4f), 0.4f, mat, mpb);
-            SpawnFluffyCloud(new Vector3(centerX + halfW + 2.1f, 2.1f, centerZ - 0.5f), 2.2f, mat, mpb);
         }
 
-        private void SpawnToyTree(Vector3 pos, Color crownTint, Material mat, MaterialPropertyBlock mpb)
+        private void BuildPerimeterRoadMarkings(
+            float centerX,
+            float centerZ,
+            float lotW,
+            float lotH,
+            float roadWidth,
+            Material mat,
+            MaterialPropertyBlock mpb)
         {
-            CreateBoardBlock("TreeTrunk", PrimitiveType.Cylinder, pos + new Vector3(0f, 0.14f, 0f), new Vector3(0.22f, 0.30f, 0.22f), mat, new Color(0.58f, 0.34f, 0.18f, 1f), mpb);
-            CreateBoardBlock("TreeCrownLow", PrimitiveType.Sphere, pos + new Vector3(0f, 0.52f, 0f), new Vector3(0.84f, 0.66f, 0.84f), mat, crownTint, mpb);
-            CreateBoardBlock("TreeCrownTop", PrimitiveType.Sphere, pos + new Vector3(0f, 0.78f, 0f), new Vector3(0.58f, 0.52f, 0.58f), mat, Color.Lerp(crownTint, Color.white, 0.22f), mpb);
+            const float ry = -0.095f;
+            Color whiteLine = new Color(0.96f, 0.96f, 0.95f, 1f);
+            Color yellowLine = new Color(0.98f, 0.80f, 0.14f, 1f);
+
+            float roadMidX = lotW * 0.5f + roadWidth * 0.50f;
+            float roadMidZ = lotH * 0.5f + roadWidth * 0.50f;
+            float spanX = lotW + roadWidth * 0.6f;
+            float spanZ = lotH + roadWidth * 0.6f;
+
+            // Double yellow highway stripes along North/South/East/West perimeter roads
+            for (int side = -1; side <= 1; side += 2)
+            {
+                // North & South double yellow stripes
+                CreateBoardBlock($"RoadY_NS_A_{side}", PrimitiveType.Cube, new Vector3(centerX, ry, centerZ + side * (roadMidZ - 0.12f)), new Vector3(spanX, 0.008f, 0.09f), mat, yellowLine, mpb);
+                CreateBoardBlock($"RoadY_NS_B_{side}", PrimitiveType.Cube, new Vector3(centerX, ry, centerZ + side * (roadMidZ + 0.12f)), new Vector3(spanX, 0.008f, 0.09f), mat, yellowLine, mpb);
+                // East & West double yellow stripes
+                CreateBoardBlock($"RoadY_EW_A_{side}", PrimitiveType.Cube, new Vector3(centerX + side * (roadMidX - 0.12f), ry, centerZ), new Vector3(0.09f, 0.008f, spanZ), mat, yellowLine, mpb);
+                CreateBoardBlock($"RoadY_EW_B_{side}", PrimitiveType.Cube, new Vector3(centerX + side * (roadMidX + 0.12f), ry, centerZ), new Vector3(0.09f, 0.008f, spanZ), mat, yellowLine, mpb);
+
+                // Painted white road directional arrows (>>)
+                SpawnRoadChevron(new Vector3(centerX - 1.2f, ry + 0.003f, centerZ + side * (roadMidZ + 0.58f)), side > 0 ? 90f : -90f, whiteLine, mat, mpb);
+                SpawnRoadChevron(new Vector3(centerX + 1.2f, ry + 0.003f, centerZ + side * (roadMidZ - 0.58f)), side > 0 ? -90f : 90f, whiteLine, mat, mpb);
+                SpawnRoadChevron(new Vector3(centerX + side * (roadMidX + 0.58f), ry + 0.003f, centerZ), side > 0 ? 0f : 180f, whiteLine, mat, mpb);
+            }
+
+            // Zebra crosswalk bars near parking exits
+            for (int c = -2; c <= 2; c++)
+            {
+                float off = c * 0.42f;
+                CreateBoardBlock($"ZebraN_{c}", PrimitiveType.Cube, new Vector3(centerX + lotW * 0.5f + roadWidth * 0.46f, ry + 0.002f, centerZ + lotH * 0.5f + 0.45f + off), new Vector3(0.95f, 0.008f, 0.19f), mat, whiteLine, mpb);
+                CreateBoardBlock($"ZebraS_{c}", PrimitiveType.Cube, new Vector3(centerX - lotW * 0.5f - roadWidth * 0.46f, ry + 0.002f, centerZ - lotH * 0.5f - 0.45f + off), new Vector3(0.95f, 0.008f, 0.19f), mat, whiteLine, mpb);
+            }
         }
 
-        private void SpawnBalloon(Vector3 pos, Color balloonCol, float phase, Material mat, MaterialPropertyBlock mpb)
+        private void SpawnRoadChevron(Vector3 pos, float yawDeg, Color color, Material mat, MaterialPropertyBlock mpb)
         {
-            GameObject balloon = CreateBoardBlock("ToyBalloon", PrimitiveType.Sphere, pos, new Vector3(0.46f, 0.54f, 0.46f), mat, balloonCol, mpb);
-            _animatedProps.Add((balloon.transform, pos, phase, 0));
+            var root = new GameObject("RoadChevron");
+            root.transform.SetParent(_boardRoot, false);
+            root.transform.position = pos;
+            root.transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+            _boardObjects.Add(root);
+
+            CreateChildBlock(root.transform, PrimitiveType.Cube, new Vector3(-0.22f, 0f, -0.08f), new Vector3(0.16f, 0.01f, 0.56f), mat, color, mpb, Quaternion.Euler(0f, 38f, 0f));
+            CreateChildBlock(root.transform, PrimitiveType.Cube, new Vector3(0.22f, 0f, -0.08f), new Vector3(0.16f, 0.01f, 0.56f), mat, color, mpb, Quaternion.Euler(0f, -38f, 0f));
         }
 
-        private void SpawnMiniCottage(Vector3 pos, Color roofColor, Material mat, MaterialPropertyBlock mpb)
+        private void BuildCurbsAndTollGates(
+            float centerX,
+            float centerZ,
+            float lotW,
+            float lotH,
+            Material hazardMat,
+            Material bodyMat,
+            Color accentColor,
+            MaterialPropertyBlock mpb)
         {
-            CreateBoardBlock("HouseWall", PrimitiveType.Cube, pos + new Vector3(0f, 0.36f, 0f), new Vector3(0.95f, 0.72f, 0.85f), mat, new Color(1.00f, 0.96f, 0.86f, 1f), mpb);
-            CreateBoardBlock("HouseRoof", PrimitiveType.Cube, pos + new Vector3(0f, 0.82f, 0f), new Vector3(1.12f, 0.28f, 1.00f), mat, roofColor, mpb);
-            CreateBoardBlock("HouseDoor", PrimitiveType.Cube, pos + new Vector3(0f, 0.22f, -0.44f), new Vector3(0.28f, 0.40f, 0.06f), mat, new Color(0.54f, 0.30f, 0.16f, 1f), mpb);
+            // Striped yellow-black corner curb bumpers framing the parking slab
+            float hw = lotW * 0.5f + 0.06f;
+            float hh = lotH * 0.5f + 0.06f;
+            Color hazardTint = new Color(1.00f, 0.84f, 0.14f, 1f);
+            Color whiteRedGate = new Color(1.00f, 0.30f, 0.28f, 1f);
+
+            Vector3[] cornerPositions =
+            {
+                new Vector3(centerX - hw, 0.02f, centerZ - hh),
+                new Vector3(centerX + hw, 0.02f, centerZ - hh),
+                new Vector3(centerX - hw, 0.02f, centerZ + hh),
+                new Vector3(centerX + hw, 0.02f, centerZ + hh)
+            };
+
+            for (int i = 0; i < cornerPositions.Length; i++)
+            {
+                CreateBoardBlock($"CurbBumperX_{i}", PrimitiveType.Cube, cornerPositions[i] + new Vector3(i % 2 == 0 ? 0.45f : -0.45f, 0f, 0f), new Vector3(0.90f, 0.15f, 0.18f), hazardMat, hazardTint, mpb);
+                CreateBoardBlock($"CurbBumperZ_{i}", PrimitiveType.Cube, cornerPositions[i] + new Vector3(0f, 0f, i < 2 ? 0.45f : -0.45f), new Vector3(0.18f, 0.15f, 0.90f), hazardMat, hazardTint, mpb);
+            }
+
+            // Iconic Toll Booth Post + Open Red/White Boom-Gate Arm at exit corners (raised vertically at 35° so never blocks cars!)
+            SpawnTollGate(new Vector3(centerX - hw - 0.18f, 0f, centerZ + hh - 0.25f), 0f, bodyMat, hazardMat, whiteRedGate, mpb);
+            SpawnTollGate(new Vector3(centerX + hw + 0.18f, 0f, centerZ - hh + 0.25f), 180f, bodyMat, hazardMat, whiteRedGate, mpb);
+
+            // Corner red highway plastic guard barriers cleanly hugging outer corners
+            CreateBoardBlock("GuardBarrier1", PrimitiveType.Cube, new Vector3(centerX - hw + 1.0f, 0.18f, centerZ + hh + 0.10f), new Vector3(0.90f, 0.36f, 0.16f), bodyMat, accentColor, mpb);
+            CreateBoardBlock("GuardBarrier2", PrimitiveType.Cube, new Vector3(centerX + hw - 1.0f, 0.18f, centerZ - hh - 0.10f), new Vector3(0.90f, 0.36f, 0.16f), bodyMat, accentColor, mpb);
+        }
+
+        private void SpawnTollGate(Vector3 pos, float yaw, Material bodyMat, Material hazardMat, Color gateCol, MaterialPropertyBlock mpb)
+        {
+            var root = new GameObject("TollGate");
+            root.transform.SetParent(_boardRoot, false);
+            root.transform.position = pos;
+            root.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
+            _boardObjects.Add(root);
+
+            CreateChildBlock(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.36f, 0f), new Vector3(0.28f, 0.72f, 0.28f), bodyMat, Constants.SunshineYellow, mpb);
+            GameObject arm = CreateChildBlock(root.transform, PrimitiveType.Cube, new Vector3(0f, 0.96f, 0.65f), new Vector3(0.09f, 0.10f, 1.45f), hazardMat, gateCol, mpb);
+            arm.transform.localRotation = Quaternion.Euler(-28f, 0f, 0f); // Raised clear boom bar
+
+            GameObject beacon = CreateChildBlock(root.transform, PrimitiveType.Sphere, new Vector3(0f, 0.78f, 0f), new Vector3(0.16f, 0.16f, 0.16f), bodyMat, Constants.CoralPink, mpb);
+            _animatedProps.Add((beacon.transform, beacon.transform.position, yaw * 0.01f, 0));
+        }
+
+        private void BuildCitySurroundings(
+            int width,
+            int height,
+            float centerX,
+            float centerZ,
+            float lotW,
+            float lotH,
+            float roadWidth,
+            WorldTheme world,
+            Material bodyMat,
+            Material asphaltMat,
+            Color sidewalkColor,
+            Color curbAccent,
+            MaterialPropertyBlock mpb)
+        {
+            float blockDistX = lotW * 0.5f + roadWidth + 2.35f;
+            float blockDistZ = lotH * 0.5f + roadWidth + 2.35f;
+
+            // 4 Sidewalk Corner City Blocks framed by vibrant red/colored curbs (inspired by Ref Image 2!)
+            Vector3[] blockCenters =
+            {
+                new Vector3(centerX - blockDistX, -0.10f, centerZ + blockDistZ * 0.68f),
+                new Vector3(centerX + blockDistX, -0.10f, centerZ + blockDistZ * 0.68f),
+                new Vector3(centerX - blockDistX, -0.10f, centerZ - blockDistZ * 0.68f),
+                new Vector3(centerX + blockDistX, -0.10f, centerZ - blockDistZ * 0.68f),
+            };
+
+            Color[] buildingColors = world == WorldTheme.TwilightCity
+                ? new[] { new Color(0.54f, 0.42f, 0.92f, 1f), new Color(0.28f, 0.62f, 0.92f, 1f), new Color(0.86f, 0.42f, 0.72f, 1f), new Color(0.46f, 0.50f, 0.78f, 1f) }
+                : world == WorldTheme.CandyHarbor
+                ? new[] { new Color(0.98f, 0.88f, 0.72f, 1f), new Color(0.48f, 0.82f, 0.92f, 1f), new Color(0.96f, 0.56f, 0.56f, 1f), new Color(0.92f, 0.94f, 0.96f, 1f) }
+                : new[] { new Color(0.94f, 0.90f, 0.82f, 1f), new Color(0.96f, 0.76f, 0.54f, 1f), new Color(0.76f, 0.88f, 0.96f, 1f), new Color(0.98f, 0.84f, 0.78f, 1f) };
+
+            for (int i = 0; i < blockCenters.Length; i++)
+            {
+                Vector3 bc = blockCenters[i];
+                // Sidewalk slab + red/accent curb rim
+                CreateBoardBlock($"SidewalkCurb_{i}", PrimitiveType.Cube, bc + new Vector3(0f, -0.02f, 0f), new Vector3(4.1f, 0.16f, 4.3f), bodyMat, curbAccent, mpb);
+                CreateBoardBlock($"SidewalkTop_{i}", PrimitiveType.Cube, bc + new Vector3(0f, 0.02f, 0f), new Vector3(3.8f, 0.14f, 4.0f), bodyMat, sidewalkColor, mpb);
+
+                if (world == WorldTheme.CandyHarbor && i % 2 == 0)
+                {
+                    SpawnHarborContainers(bc + new Vector3(0f, 0.12f, 0f), bodyMat, mpb);
+                    SpawnMiniBoat(bc + new Vector3(i == 0 ? -3.0f : 3.0f, -0.06f, 0f), i * 1.3f, bodyMat, mpb);
+                }
+                else
+                {
+                    float bHeight = (i == 0 || i == 3) ? 2.6f : 1.75f;
+                    SpawnCityBuilding(bc + new Vector3(i % 2 == 0 ? -0.45f : 0.45f, 0.09f, 0.35f), buildingColors[i], bHeight, bodyMat, mpb);
+                }
+
+                // Lush miniature trees & lamp post on sidewalk corners
+                SpawnLushTree(bc + new Vector3(i % 2 == 0 ? 1.15f : -1.15f, 0.10f, -1.15f), world == WorldTheme.TwilightCity ? Constants.CoralPink : new Color(0.20f, 0.76f, 0.34f, 1f), bodyMat, mpb);
+                SpawnLushTree(bc + new Vector3(i % 2 == 0 ? -1.25f : 1.25f, 0.10f, -1.35f), new Color(0.32f, 0.84f, 0.42f, 1f), bodyMat, mpb);
+                SpawnStreetLamp(bc + new Vector3(i % 2 == 0 ? 1.55f : -1.55f, 0.10f, 1.30f), bodyMat, mpb);
+            }
+        }
+
+        private void SpawnCityBuilding(Vector3 pos, Color facadeCol, float height, Material mat, MaterialPropertyBlock mpb)
+        {
+            var bRoot = new GameObject("CityBuilding");
+            bRoot.transform.SetParent(_boardRoot, false);
+            bRoot.transform.position = pos;
+            _boardObjects.Add(bRoot);
+
+            float bw = 1.95f;
+            float bd = 1.75f;
+            CreateChildBlock(bRoot.transform, PrimitiveType.Cube, new Vector3(0f, height * 0.5f, 0f), new Vector3(bw, height, bd), mat, facadeCol, mpb);
+            // Roof parapet rim & AC unit
+            CreateChildBlock(bRoot.transform, PrimitiveType.Cube, new Vector3(0f, height + 0.08f, 0f), new Vector3(bw + 0.14f, 0.16f, bd + 0.14f), mat, Color.Lerp(facadeCol, new Color(0.35f, 0.36f, 0.42f, 1f), 0.35f), mpb);
+            CreateChildBlock(bRoot.transform, PrimitiveType.Cube, new Vector3(0.35f, height + 0.28f, 0.25f), new Vector3(0.45f, 0.24f, 0.38f), mat, new Color(0.84f, 0.86f, 0.90f, 1f), mpb);
+
+            // Stylized colorful shop awning at ground floor
+            CreateChildBlock(bRoot.transform, PrimitiveType.Cube, new Vector3(0f, 0.55f, -bd * 0.54f), new Vector3(bw * 0.85f, 0.14f, 0.28f), mat, Constants.CoralPink, mpb);
+
+            // Crisp glowing window grid on front & sides
+            Color winCol = new Color(0.28f, 0.72f, 0.96f, 1f);
+            int floors = height > 2.2f ? 3 : 2;
+            for (int f = 0; f < floors; f++)
+            {
+                float wy = 0.85f + f * 0.68f;
+                if (wy > height - 0.28f) continue;
+                for (int wx = -1; wx <= 1; wx++)
+                {
+                    CreateChildBlock(bRoot.transform, PrimitiveType.Cube, new Vector3(wx * 0.52f, wy, -bd * 0.51f), new Vector3(0.30f, 0.34f, 0.06f), mat, winCol, mpb);
+                    CreateChildBlock(bRoot.transform, PrimitiveType.Cube, new Vector3(bw * 0.51f, wy, wx * 0.48f), new Vector3(0.06f, 0.34f, 0.30f), mat, winCol, mpb);
+                    CreateChildBlock(bRoot.transform, PrimitiveType.Cube, new Vector3(-bw * 0.51f, wy, wx * 0.48f), new Vector3(0.06f, 0.34f, 0.30f), mat, winCol, mpb);
+                }
+            }
+        }
+
+        private void SpawnHarborContainers(Vector3 pos, Material mat, MaterialPropertyBlock mpb)
+        {
+            CreateBoardBlock("ContainerA", PrimitiveType.Cube, pos + new Vector3(-0.35f, 0.42f, 0.3f), new Vector3(1.1f, 0.82f, 2.0f), mat, new Color(0.16f, 0.78f, 0.66f, 1f), mpb);
+            CreateBoardBlock("ContainerB", PrimitiveType.Cube, pos + new Vector3(0.55f, 0.42f, -0.2f), new Vector3(0.95f, 0.82f, 1.8f), mat, Constants.VibrantOrange, mpb);
+            CreateBoardBlock("ContainerC", PrimitiveType.Cube, pos + new Vector3(-0.35f, 1.24f, 0.3f), new Vector3(1.1f, 0.82f, 2.0f), mat, Constants.ElectricBlue, mpb);
         }
 
         private void SpawnMiniBoat(Vector3 pos, float phase, Material mat, MaterialPropertyBlock mpb)
         {
-            var boatRoot = new GameObject("Sailboat");
-            boatRoot.transform.SetParent(_boardRoot, false);
-            boatRoot.transform.position = pos;
-            _boardObjects.Add(boatRoot);
-
-            CreateChildBlock(boatRoot.transform, PrimitiveType.Cube, Vector3.zero, new Vector3(1.0f, 0.25f, 0.52f), mat, new Color(1.00f, 0.46f, 0.24f, 1f), mpb);
-            CreateChildBlock(boatRoot.transform, PrimitiveType.Cylinder, new Vector3(0f, 0.45f, 0f), new Vector3(0.06f, 0.42f, 0.06f), mat, new Color(0.56f, 0.34f, 0.18f, 1f), mpb);
-            CreateChildBlock(boatRoot.transform, PrimitiveType.Cube, new Vector3(0.18f, 0.52f, 0f), new Vector3(0.45f, 0.46f, 0.05f), mat, Color.white, mpb);
-            _animatedProps.Add((boatRoot.transform, pos, phase, 2));
+            var boat = new GameObject("HarborBoat");
+            boat.transform.SetParent(_boardRoot, false);
+            boat.transform.position = pos;
+            _boardObjects.Add(boat);
+            CreateChildBlock(boat.transform, PrimitiveType.Cube, Vector3.zero, new Vector3(1.2f, 0.30f, 0.65f), mat, Constants.CoralPink, mpb);
+            CreateChildBlock(boat.transform, PrimitiveType.Cube, new Vector3(0f, 0.32f, 0f), new Vector3(0.6f, 0.36f, 0.42f), mat, Color.white, mpb);
+            _animatedProps.Add((boat.transform, pos, phase, 2));
         }
 
-        private void SpawnCityTower(Vector3 pos, Color towerColor, Material mat, MaterialPropertyBlock mpb)
+        private void SpawnLushTree(Vector3 pos, Color leafColor, Material mat, MaterialPropertyBlock mpb)
         {
-            CreateBoardBlock("CityTower", PrimitiveType.Cube, pos + new Vector3(0f, 0.65f, 0f), new Vector3(0.85f, 1.30f, 0.85f), mat, towerColor, mpb);
-            CreateBoardBlock("TowerGlowBand", PrimitiveType.Cube, pos + new Vector3(0f, 1.15f, 0f), new Vector3(0.90f, 0.12f, 0.90f), mat, Constants.SoftCyan, mpb);
+            CreateBoardBlock("TreeTrunk", PrimitiveType.Cylinder, pos + new Vector3(0f, 0.24f, 0f), new Vector3(0.18f, 0.28f, 0.18f), mat, new Color(0.52f, 0.32f, 0.18f, 1f), mpb);
+            CreateBoardBlock("TreeLeafA", PrimitiveType.Sphere, pos + new Vector3(0f, 0.62f, 0f), new Vector3(0.76f, 0.58f, 0.76f), mat, leafColor, mpb);
+            CreateBoardBlock("TreeLeafB", PrimitiveType.Sphere, pos + new Vector3(0.16f, 0.80f, 0.12f), new Vector3(0.50f, 0.44f, 0.50f), mat, Color.Lerp(leafColor, Color.white, 0.20f), mpb);
         }
 
-        private void SpawnGrandPrixStand(Vector3 pos, Material mat, MaterialPropertyBlock mpb)
+        private void SpawnStreetLamp(Vector3 pos, Material mat, MaterialPropertyBlock mpb)
         {
-            CreateBoardBlock("StandBase", PrimitiveType.Cube, pos + new Vector3(0f, 0.30f, 0f), new Vector3(0.75f, 0.60f, 2.2f), mat, Color.white, mpb);
-            CreateBoardBlock("StandBanner", PrimitiveType.Cube, pos + new Vector3(0f, 0.66f, 0f), new Vector3(0.80f, 0.16f, 2.25f), mat, Constants.SunshineYellow, mpb);
+            CreateBoardBlock("LampPole", PrimitiveType.Cylinder, pos + new Vector3(0f, 0.68f, 0f), new Vector3(0.08f, 0.70f, 0.08f), mat, new Color(0.32f, 0.36f, 0.42f, 1f), mpb);
+            CreateBoardBlock("LampBulb", PrimitiveType.Sphere, pos + new Vector3(0f, 1.38f, 0f), new Vector3(0.24f, 0.24f, 0.24f), mat, new Color(1.00f, 0.94f, 0.58f, 1f), mpb);
         }
 
-        private void SpawnFluffyCloud(Vector3 pos, float phase, Material mat, MaterialPropertyBlock mpb)
-        {
-            var cloudRoot = new GameObject("FluffyCloud");
-            cloudRoot.transform.SetParent(_boardRoot, false);
-            cloudRoot.transform.position = pos;
-            _boardObjects.Add(cloudRoot);
-
-            Color cloudCol = new Color(0.98f, 0.99f, 1.00f, 1f);
-            CreateChildBlock(cloudRoot.transform, PrimitiveType.Sphere, Vector3.zero, new Vector3(1.1f, 0.72f, 0.85f), mat, cloudCol, mpb);
-            CreateChildBlock(cloudRoot.transform, PrimitiveType.Sphere, new Vector3(-0.55f, -0.1f, 0f), new Vector3(0.75f, 0.52f, 0.65f), mat, cloudCol, mpb);
-            CreateChildBlock(cloudRoot.transform, PrimitiveType.Sphere, new Vector3(0.55f, -0.1f, 0f), new Vector3(0.75f, 0.52f, 0.65f), mat, cloudCol, mpb);
-
-            _animatedProps.Add((cloudRoot.transform, pos, phase, 1));
-        }
-
-        private static void CreateChildBlock(
+        private static GameObject CreateChildBlock(
             Transform parent,
             PrimitiveType primitive,
             Vector3 localPos,
             Vector3 scale,
             Material mat,
             Color color,
-            MaterialPropertyBlock mpb)
+            MaterialPropertyBlock mpb,
+            Quaternion? localRot = null)
         {
             GameObject go = GameObject.CreatePrimitive(primitive);
             go.transform.SetParent(parent, false);
             go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot ?? Quaternion.identity;
             go.transform.localScale = scale;
             Collider col = go.GetComponent<Collider>();
             if (col != null) Destroy(col);
@@ -511,6 +699,7 @@ namespace JamOut.Vehicles
                 r.receiveShadows = false;
                 VehicleSkin.ApplyColor(r, color, mpb);
             }
+            return go;
         }
 
         private GameObject CreateBoardBlock(
@@ -529,10 +718,7 @@ namespace JamOut.Vehicles
             go.transform.localScale = scale;
 
             Collider col = go.GetComponent<Collider>();
-            if (col != null)
-            {
-                Destroy(col);
-            }
+            if (col != null) Destroy(col);
 
             Renderer r = go.GetComponent<Renderer>();
             if (r != null)
@@ -553,17 +739,17 @@ namespace JamOut.Vehicles
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = ps.main;
-            main.duration = 0.48f;
+            main.duration = 0.50f;
             main.loop = false;
-            main.startLifetime = 0.42f;
-            main.startSpeed = 3.0f;
-            main.startSize = 0.38f;
-            main.startColor = new ParticleSystem.MinMaxGradient(Constants.SunshineYellow, Color.white);
+            main.startLifetime = 0.48f;
+            main.startSpeed = 2.8f;
+            main.startSize = 0.42f;
+            main.startColor = new ParticleSystem.MinMaxGradient(Color.white, new Color(0.92f, 0.94f, 0.98f, 0.85f));
             main.playOnAwake = false;
 
             var emission = ps.emission;
             emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 16) });
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 18) });
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Sphere;
@@ -583,10 +769,10 @@ namespace JamOut.Vehicles
             var main = ps.main;
             main.duration = 1.6f;
             main.loop = false;
-            main.startLifetime = 1.8f;
-            main.startSpeed = 7.6f;
-            main.startSize = 0.30f;
-            main.gravityModifier = 1.25f;
+            main.startLifetime = 1.9f;
+            main.startSpeed = 8.0f;
+            main.startSize = 0.32f;
+            main.gravityModifier = 1.2f;
             main.playOnAwake = false;
 
             var rainbow = new Gradient();
@@ -604,12 +790,12 @@ namespace JamOut.Vehicles
 
             var emission = ps.emission;
             emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 80) });
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 85) });
 
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Cone;
             shape.angle = 55f;
-            shape.radius = 0.70f;
+            shape.radius = 0.72f;
 
             var rend = go.GetComponent<ParticleSystemRenderer>();
             rend.sharedMaterial = VehicleSkin.GetSharedParticleMaterial();

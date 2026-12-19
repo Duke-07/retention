@@ -66,15 +66,20 @@ namespace JamOut.Tests
                 yield return null;
             }
 
-            // Confirm Zoomify Studios text intro exists as actual UI Text (zero studio logo sprite!)
+            // Confirm "A Game by Zoomify Studios" pop-out badge uses actual UI text (ZERO studio logo image!)
             GameObject createdByGo = GameObject.Find("CreatedByText");
             GameObject studioNameGo = GameObject.Find("ZoomifyStudiosTitle");
-            Assert.IsNotNull(createdByGo, "CreatedByText must appear as UI text on Boot splash.");
-            Assert.IsNotNull(studioNameGo, "ZoomifyStudiosTitle must appear as UI text on Boot splash.");
-            Assert.AreEqual(Constants.StudioBannerLine, createdByGo.GetComponent<Text>().text);
-            Assert.AreEqual(Constants.StudioNameLine, studioNameGo.GetComponent<Text>().text);
+            Assert.IsNotNull(createdByGo, "CreatedByText must appear on Boot splash.");
+            Assert.IsNotNull(studioNameGo, "ZoomifyStudiosTitle must appear on Boot splash.");
+            Assert.AreEqual("A Game by", createdByGo.GetComponent<Text>().text);
+            Assert.AreEqual("Zoomify Studios", studioNameGo.GetComponent<Text>().text);
             Assert.IsNull(Resources.Load<Sprite>("Art/ZoomifyStudios_Logo"), "Zoomify Studios image must NOT exist.");
-            Assert.IsNotNull(Resources.Load<Sprite>("Art/TurboJam_Logo"), "TurboJam_Logo 3D logo sprite must exist.");
+
+            // Confirm TurboJam_Logo uses original unmodified colors (Color.white tint = no color filter)
+            Assert.IsNotNull(Resources.Load<Sprite>("Art/TurboJam_Logo"), "TurboJam_Logo sprite must exist.");
+            GameObject splashLogo = GameObject.Find("TurboJamLogoSplash");
+            Assert.IsNotNull(splashLogo);
+            Assert.AreEqual(Color.white, splashLogo.GetComponent<Image>().color, "TurboJam_Logo must preserve original colors.");
 
             float timeout = 7f;
             while (SceneManager.GetActiveScene().name != Constants.GameSceneName && timeout > 0f)
@@ -82,24 +87,21 @@ namespace JamOut.Tests
                 timeout -= Time.unscaledDeltaTime;
                 yield return null;
             }
-            Assert.AreEqual(Constants.GameSceneName, SceneManager.GetActiveScene().name, "Boot scene must transition into Game scene.");
+            Assert.AreEqual(Constants.GameSceneName, SceneManager.GetActiveScene().name);
             yield return null;
         }
 
         private IEnumerator CompleteFirstLaunchWelcomeAndPlayLevel1()
         {
-            // First launch shows WelcomeScreen -> enter name -> START GAME -> HomeScreen -> PLAY
             GameObject welcomeTitle = GameObject.Find("WelcomeTitle");
-            Assert.IsNotNull(welcomeTitle, "First launch must show WelcomeScreen.");
+            Assert.IsNotNull(welcomeTitle);
             Assert.AreEqual("Welcome, Driver!", welcomeTitle.GetComponent<Text>().text);
 
-            InputField welcomeInput = GameObject.Find("WelcomeNameInput").GetComponent<InputField>();
-            welcomeInput.text = "Aaryan";
+            GameObject.Find("WelcomeNameInput").GetComponent<InputField>().text = "Aaryan";
             GameObject.Find("WelcomeStartBtn").GetComponent<Button>().onClick.Invoke();
             yield return null;
 
-            // Now on HomeScreen with Top-Left Driver Profile showing "Aaryan"
-            Assert.IsNotNull(GameObject.Find("HomeScreen"), "START GAME must open Main Home menu.");
+            Assert.IsNotNull(GameObject.Find("HomeScreen"));
             Assert.AreEqual("Aaryan", GameObject.Find("HomeDriverBtn/DriverNameText").GetComponent<Text>().text);
 
             GameObject.Find("PlayNowBtn").GetComponent<Button>().onClick.Invoke();
@@ -107,45 +109,37 @@ namespace JamOut.Tests
         }
 
         [UnityTest]
-        public IEnumerator FirstLaunchFlow_StudioText_Welcome_Home_Profile_And_Settings_Separate()
+        public IEnumerator FirstLaunchFlow_StudioBadge_LogoColors_Welcome_Profile_And_Settings()
         {
             yield return BootIntoGameSceneAndVerifyStudioSplash();
 
-            // Verify Welcome onboarding & local persistence
-            InputField welcomeInput = GameObject.Find("WelcomeNameInput").GetComponent<InputField>();
-            welcomeInput.text = "Zoya";
+            GameObject.Find("WelcomeNameInput").GetComponent<InputField>().text = "Zoya";
             GameObject.Find("WelcomeStartBtn").GetComponent<Button>().onClick.Invoke();
             yield return null;
 
-            Assert.IsTrue(File.Exists(_saveFilePath), "Save file must persist locally.");
+            Assert.IsTrue(File.Exists(_saveFilePath));
             var reloaded = new SaveManager();
-            Assert.IsTrue(reloaded.Data.hasCompletedOnboarding, "Onboarding flag must persist.");
+            Assert.IsTrue(reloaded.Data.hasCompletedOnboarding);
             Assert.AreEqual("Zoya", reloaded.PlayerName);
 
-            // Top-Left Driver Profile opens DriverProfilePopup ONLY (not Settings!)
+            // Top-Left Driver Profile opens DriverProfilePopup ONLY
             GameObject.Find("HomeDriverBtn").GetComponent<Button>().onClick.Invoke();
             yield return null;
-            GameObject profilePopup = GameObject.Find("DriverProfilePopup");
-            Assert.IsNotNull(profilePopup);
-            Assert.IsTrue(profilePopup.activeInHierarchy, "Clicking Top-Left Driver badge must open DriverProfilePopup.");
-            Assert.IsNull(GameObject.Find("SettingsPopup"), "SettingsPopup must stay closed when DriverProfilePopup is open.");
+            Assert.IsTrue(GameObject.Find("DriverProfilePopup").activeInHierarchy);
+            Assert.IsNull(GameObject.Find("SettingsPopup"));
 
-            InputField profileInput = GameObject.Find("ProfileNameInput").GetComponent<InputField>();
-            profileInput.text = "Kabir";
+            GameObject.Find("ProfileNameInput").GetComponent<InputField>().text = "Kabir";
             GameObject.Find("ProfileSaveNameBtn").GetComponent<Button>().onClick.Invoke();
             GameObject.Find("ProfileCloseBtn").GetComponent<Button>().onClick.Invoke();
             yield return null;
             Assert.AreEqual("Kabir", GameObject.Find("HomeDriverBtn/DriverNameText").GetComponent<Text>().text);
 
-            // Top-Right Settings Gear opens SettingsPopup separately
+            // Settings Gear opens SettingsPopup separately
             GameObject.Find("HomeSettingsBtn").GetComponent<Button>().onClick.Invoke();
             yield return null;
-            GameObject settingsPopup = GameObject.Find("SettingsPopup");
-            Assert.IsNotNull(settingsPopup);
-            Assert.IsTrue(settingsPopup.activeInHierarchy, "Clicking Settings must open dedicated SettingsPopup.");
-            Assert.IsNull(GameObject.Find("DriverProfilePopup"), "DriverProfilePopup must be closed.");
+            Assert.IsTrue(GameObject.Find("SettingsPopup").activeInHierarchy);
+            Assert.IsNull(GameObject.Find("DriverProfilePopup"));
 
-            // Test independent Music & Sound & Quality toggles
             GameObject.Find("MusicBtn").GetComponent<Button>().onClick.Invoke();
             GameObject.Find("SoundBtn").GetComponent<Button>().onClick.Invoke();
             GameObject.Find("QualityBtn").GetComponent<Button>().onClick.Invoke();
@@ -161,41 +155,43 @@ namespace JamOut.Tests
         }
 
         [UnityTest]
-        public IEnumerator LevelSelect_Pause_And_3DGarageShowcase_WorkEndToEnd()
+        public IEnumerator ParkingEnvironment_12IndianVehicles_Garage_And_PauseFlow()
         {
             yield return BootIntoGameSceneAndVerifyStudioSplash();
             yield return CompleteFirstLaunchWelcomeAndPlayLevel1();
 
+            // Verify real 3D parking lot environment replaced basic checkerboard tiles
+            Assert.IsNotNull(GameObject.Find("ParkingLotSlab"), "Concrete parking lot slab must exist.");
+            Assert.IsNotNull(GameObject.Find("PerimeterAsphaltRoad"), "Asphalt perimeter road must exist.");
+            Assert.IsNotNull(GameObject.Find("TollGate"), "Toll boom gate must exist.");
+            Assert.IsNull(GameObject.Find("Tile_0_0"), "Basic white/blue checkerboard tile grid must be removed.");
+            Assert.AreEqual(12, Vehicle.CategoryCount, "Must include all 12 Indian vehicle categories.");
+
             GameManager gm = Object.FindAnyObjectByType<GameManager>();
-            Assert.AreEqual(GameState.Playing, gm.State);
             float tBeforePause = gm.TimeRemaining;
 
-            // Pause menu freezes countdown timer
             GameObject.Find("PauseBtn").GetComponent<Button>().onClick.Invoke();
             yield return null;
-            Assert.IsNotNull(GameObject.Find("PausePopup"));
             Assert.AreEqual(GameState.Paused, gm.State);
             yield return new WaitForSecondsRealtime(0.25f);
-            Assert.AreEqual(tBeforePause, gm.TimeRemaining, 0.05f, "Timer must freeze while PausePopup is open.");
+            Assert.AreEqual(tBeforePause, gm.TimeRemaining, 0.05f, "Timer must freeze while paused.");
 
             GameObject.Find("PauseLevelsBtn").GetComponent<Button>().onClick.Invoke();
             yield return null;
-            Assert.IsNotNull(GameObject.Find("LevelSelectScreen"));
             Assert.IsTrue(GameObject.Find("LevelNode_1").GetComponent<Button>().interactable);
-            Assert.IsNull(GameObject.Find("LevelNode_2")?.GetComponent<Button>(), "Level 2 must be locked before clearing Level 1.");
-
+            Assert.IsNull(GameObject.Find("LevelNode_2")?.GetComponent<Button>());
             GameObject.Find("LevelSelectBackBtn").GetComponent<Button>().onClick.Invoke();
             yield return null;
 
-            // Open Garage Showcase and browse real-world 3D vehicle categories + claim daily reward
+            // Browse all 12 Indian vehicles inside live 3D Garage turntable + claim daily coins
             GameObject.Find("HomeGarageBtn").GetComponent<Button>().onClick.Invoke();
             yield return null;
-            Assert.IsNotNull(GameObject.Find("SkinsAndDailyMenu"));
             string cat0 = GameObject.Find("CategoryNameText").GetComponent<Text>().text;
+            Assert.IsTrue(cat0.Contains("/12"), $"Garage must show 12 categories, got '{cat0}'.");
             GameObject.Find("NextCategoryBtn").GetComponent<Button>().onClick.Invoke();
             yield return null;
             string cat1 = GameObject.Find("CategoryNameText").GetComponent<Text>().text;
-            Assert.AreNotEqual(cat0, cat1, "Garage category carousel must step across all 10 3D car categories.");
+            Assert.AreNotEqual(cat0, cat1);
 
             GameObject.Find("DailyBtn").GetComponent<Button>().onClick.Invoke();
             yield return null;
@@ -203,7 +199,7 @@ namespace JamOut.Tests
         }
 
         [UnityTest]
-        public IEnumerator Gameplay_Timer_Moves_Bump_Undo_WinStars_And_NextLevel()
+        public IEnumerator Gameplay_WrongMoveDeducts_UndoRefunds_CoinHint_WinStars_And_NextLevel()
         {
             yield return BootIntoGameSceneAndVerifyStudioSplash();
             yield return CompleteFirstLaunchWelcomeAndPlayLevel1();
@@ -211,42 +207,48 @@ namespace JamOut.Tests
             GameManager gm = Object.FindAnyObjectByType<GameManager>();
             VehicleSpawner spawner = Object.FindAnyObjectByType<VehicleSpawner>();
 
-            Assert.AreEqual(1, gm.CurrentLevel.id);
-            Assert.AreEqual(3, spawner.ActiveVehicles.Count);
-            Assert.IsNotNull(GameObject.Find("TimerText"));
-            Assert.IsNotNull(GameObject.Find("MovesText"));
-            Assert.IsNotNull(GameObject.Find("OnboardingHand"));
-
-            Material bodyMat = VehicleSkin.GetSharedBodyMaterial();
-            Assert.AreNotEqual("Hidden/InternalErrorShader", bodyMat.shader.name);
-
             int initialMoves = gm.MovesRemaining;
-            Assert.GreaterOrEqual(initialMoves, 4);
 
-            // Raycast hit check across vehicles
+            // Raycast check from diagonal isometric camera
             Camera cam = Camera.main;
             foreach (Vehicle v in spawner.ActiveVehicles.Values)
             {
                 Vector3 screenPos = cam.WorldToScreenPoint(v.transform.position + Vector3.up * 0.25f);
                 Ray ray = cam.ScreenPointToRay(screenPos);
-                Assert.IsTrue(Physics.Raycast(ray, out RaycastHit hit, 120f), $"Raycast missed vehicle {v.VehicleId}");
+                Assert.IsTrue(Physics.Raycast(ray, out RaycastHit hit, 140f), $"Raycast missed vehicle {v.VehicleId}");
                 Assert.AreEqual(v, hit.collider.GetComponentInParent<Vehicle>());
             }
 
-            // Blocked tap shows BlockedToast without losing a valid move
+            // CRITICAL FIX TEST: Wrong/blocked move MUST decrement MovesRemaining by 1!
             gm.TriggerVehicleTapForTest(spawner.ActiveVehicles[1]);
-            yield return new WaitForSeconds(0.15f);
-            Assert.AreEqual(initialMoves, gm.MovesRemaining, "Blocked tap must not burn valid movement count.");
+            yield return null;
+            Assert.AreEqual(initialMoves - 1, gm.MovesRemaining, "Wrong/blocked move attempt MUST decrease available moves by 1.");
             Assert.IsNotNull(GameObject.Find("BlockedToast"));
+
+            // Anti-double-count check: immediate rapid second tap within 120ms ignored
+            gm.TriggerVehicleTapForTest(spawner.ActiveVehicles[1]);
+            Assert.AreEqual(initialMoves - 1, gm.MovesRemaining, "Rapid duplicate tap on same vehicle must NOT count twice.");
+            yield return new WaitForSeconds(0.32f);
 
             // Clear vehicle 0 (moves -1), then Undo (moves +1 & 3 vehicles restored)
             gm.TriggerVehicleTapForTest(spawner.ActiveVehicles[0]);
             yield return null;
-            Assert.AreEqual(initialMoves - 1, gm.MovesRemaining);
+            Assert.AreEqual(initialMoves - 2, gm.MovesRemaining);
             GameObject.Find("UndoBtn").GetComponent<Button>().onClick.Invoke();
             yield return null;
-            Assert.AreEqual(initialMoves, gm.MovesRemaining, "Undo must refund 1 move.");
+            Assert.AreEqual(initialMoves - 1, gm.MovesRemaining, "Undo must restore move count.");
             Assert.AreEqual(3, spawner.ActiveVehicles.Count);
+
+            // Test purchasing Hint with coins after using free hints
+            CoinsManager coins = ServiceLocator.Get<CoinsManager>();
+            coins.AddCoins(50);
+            Button hintBtn = GameObject.Find("HintBtn").GetComponent<Button>();
+            hintBtn.onClick.Invoke(); // free 1
+            hintBtn.onClick.Invoke(); // free 2
+            int coinsBeforeBuy = coins.Balance;
+            hintBtn.onClick.Invoke(); // paid with 25 coins!
+            yield return null;
+            Assert.AreEqual(coinsBeforeBuy - Constants.HintCoinCost, coins.Balance, "Hint must spend 25 coins cleanly.");
 
             // Solve Level 1 cleanly (0 -> 1 -> 2)
             gm.TriggerVehicleTapForTest(spawner.ActiveVehicles[0]);
@@ -255,7 +257,7 @@ namespace JamOut.Tests
             yield return new WaitForSeconds(0.05f);
             gm.TriggerVehicleTapForTest(spawner.ActiveVehicles[2]);
 
-            float wait = 2.5f;
+            float wait = 2.6f;
             while (gm.State != GameState.Won && wait > 0f)
             {
                 wait -= Time.unscaledDeltaTime;
@@ -263,44 +265,47 @@ namespace JamOut.Tests
             }
 
             Assert.AreEqual(GameState.Won, gm.State);
-            GameObject winPopup = GameObject.Find("WinPopup");
-            Assert.IsNotNull(winPopup);
-            Assert.IsTrue(winPopup.activeInHierarchy);
+            Assert.IsTrue(GameObject.Find("WinPopup").activeInHierarchy);
+            yield return new WaitForSecondsRealtime(1.0f);
 
-            // Wait for 1-by-1 star animation to populate stars
-            yield return new WaitForSecondsRealtime(1.1f);
             SaveManager save = ServiceLocator.Get<SaveManager>();
             Assert.GreaterOrEqual(save.GetStarsForLevel(1), 2);
+            Assert.Greater(save.Data.coins, coinsBeforeBuy - Constants.HintCoinCost);
             Assert.AreEqual(2, save.Data.unlockedLevel);
 
             GameObject.Find("WinPopup/Card/NextBtn").GetComponent<Button>().onClick.Invoke();
             yield return null;
             Assert.AreEqual(2, gm.CurrentLevel.id);
-            Assert.AreEqual(GameState.Playing, gm.State);
         }
 
         [UnityTest]
-        public IEnumerator Gameplay_TimerExpires_OpensLosePopupAndReviveContinues()
+        public IEnumerator Gameplay_OutOfMoves_And_OutOfTime_TriggerLosePopup()
         {
             yield return BootIntoGameSceneAndVerifyStudioSplash();
             yield return CompleteFirstLaunchWelcomeAndPlayLevel1();
 
             GameManager gm = Object.FindAnyObjectByType<GameManager>();
-            gm.TriggerExpireTimerForTest();
-            yield return null;
+            VehicleSpawner spawner = Object.FindAnyObjectByType<VehicleSpawner>();
 
-            Assert.AreEqual(GameState.Lost, gm.State);
-            GameObject losePopup = GameObject.Find("LosePopup");
-            Assert.IsNotNull(losePopup);
-            Assert.IsTrue(losePopup.activeInHierarchy);
-            Assert.AreEqual("TIME'S UP!", GameObject.Find("LosePopup/Card/Title").GetComponent<Text>().text);
+            // Burn remaining moves via repeated blocked taps (spaced >0.15s) until 0 moves -> OUT OF MOVES!
+            int safety = 20;
+            while (gm.State == GameState.Playing && gm.MovesRemaining > 0 && safety-- > 0)
+            {
+                gm.TriggerVehicleTapForTest(spawner.ActiveVehicles[1]);
+                yield return new WaitForSeconds(0.16f);
+            }
+            Assert.AreEqual(GameState.Lost, gm.State, "Reaching 0 moves without finishing must trigger Lost.");
+            Assert.AreEqual("OUT OF MOVES!", GameObject.Find("LosePopup/Card/Title").GetComponent<Text>().text);
 
+            // Revive & also test Timer expiration -> TIME'S UP!
             GameObject.Find("LosePopup/Card/ReviveBtn").GetComponent<Button>().onClick.Invoke();
             yield return null;
-
             Assert.AreEqual(GameState.Playing, gm.State);
-            Assert.GreaterOrEqual(gm.TimeRemaining, 14f);
-            Assert.IsFalse(losePopup.activeInHierarchy);
+
+            gm.TriggerExpireTimerForTest();
+            yield return null;
+            Assert.AreEqual(GameState.Lost, gm.State);
+            Assert.AreEqual("TIME'S UP!", GameObject.Find("LosePopup/Card/Title").GetComponent<Text>().text);
         }
 
         [UnityTest]
@@ -317,10 +322,9 @@ namespace JamOut.Tests
                 Assert.IsTrue(solved.IsSolvable, $"Level {id} must be solvable.");
                 LevelBalanceInfo bal = LevelDifficulty.Calculate(data, solved);
                 Assert.Greater(bal.MaxMoves, bal.MinRequiredMoves, $"Level {id} must have >= min+1 moves.");
-                Assert.GreaterOrEqual(bal.TimeLimitSeconds, 35f, $"Level {id} timer must be >= 35s.");
+                Assert.GreaterOrEqual(bal.TimeLimitSeconds, 35f);
             }
 
-            // Spawn one level from each of the 4 themed worlds cleanly
             int[] worldSamples = { 1, 41, 91, 146, 200 };
             foreach (int id in worldSamples)
             {

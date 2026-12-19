@@ -85,7 +85,7 @@ namespace JamOut.Meta
 
         public void SetPreferredCarCategory(int categoryIndex)
         {
-            _save.Data.preferredCarCategory = Mathf.Clamp(categoryIndex, -1, 9);
+            _save.Data.preferredCarCategory = Mathf.Clamp(categoryIndex, -1, 11);
             _save.Save();
         }
 

@@ -9,16 +9,18 @@ namespace JamOut.Vehicles
 {
     public enum VehicleCategory
     {
-        SportsCar = 0,
-        Supercar = 1,
-        SUV = 2,
-        PickupTruck = 3,
-        Hatchback = 4,
-        Sedan = 5,
-        RacingCar = 6,
-        ElectricCar = 7,
-        ClassicCar = 8,
-        LuxuryCar = 9
+        Thar = 0,
+        Fortuner = 1,
+        Scorpio = 2,
+        XUV700 = 3,
+        Nexon = 4,
+        Swift = 5,
+        Creta = 6,
+        LuxurySedan = 7,
+        IndianTruck = 8,
+        IndianTractor = 9,
+        PickupTruck = 10,
+        SportsCar = 11
     }
 
     [RequireComponent(typeof(BoxCollider))]
@@ -26,17 +28,21 @@ namespace JamOut.Vehicles
     {
         public static readonly string[] CategoryDisplayNames =
         {
-            "Sports Car",
-            "Supercar",
-            "SUV",
+            "Thar 4x4",
+            "Fortuner SUV",
+            "Scorpio SUV",
+            "XUV700 SUV",
+            "Nexon Compact",
+            "Swift Hatch",
+            "Creta SUV",
+            "Luxury Sedan",
+            "Indian Truck",
+            "Indian Tractor",
             "Pickup Truck",
-            "Hatchback",
-            "Sedan",
-            "Racing Car",
-            "Electric Car",
-            "Classic Car",
-            "Luxury Car"
+            "Sports Car"
         };
+
+        public const int CategoryCount = 12;
 
         public int VehicleId { get; private set; }
         public Direction Facing { get; private set; }
@@ -46,6 +52,7 @@ namespace JamOut.Vehicles
         public int CellLength { get; private set; }
         public Vector3 HomeWorldPosition { get; private set; }
         public Color BodyColor => _baseColor;
+        public bool IsAnimating => _animRoutine != null;
 
         private readonly List<Renderer> _tintedRenderers = new List<Renderer>();
         private readonly List<GameObject> _visualParts = new List<GameObject>();
@@ -56,16 +63,17 @@ namespace JamOut.Vehicles
         private bool _isHintHighlighted;
         private float _hintPhase;
 
-        private static readonly Color WindowGlassColor = new Color(0.28f, 0.86f, 1.00f, 1f);
-        private static readonly Color HeadlightColor = new Color(1.00f, 0.96f, 0.42f, 1f);
-        private static readonly Color TaillightColor = new Color(1.00f, 0.22f, 0.28f, 1f);
-        private static readonly Color TireRubberColor = new Color(0.14f, 0.16f, 0.22f, 1f);
-        private static readonly Color RimSilverColor = new Color(0.86f, 0.90f, 0.96f, 1f);
-        private static readonly Color ChromeTrimColor = new Color(0.92f, 0.95f, 1.00f, 1f);
+        private static readonly Color GlassTintColor = new Color(0.18f, 0.44f, 0.66f, 1f);
+        private static readonly Color HeadlightColor = new Color(1.00f, 0.96f, 0.46f, 1f);
+        private static readonly Color DrlCyanColor = new Color(0.68f, 0.96f, 1.00f, 1f);
+        private static readonly Color TaillightColor = new Color(1.00f, 0.16f, 0.22f, 1f);
+        private static readonly Color TireRubberColor = new Color(0.12f, 0.13f, 0.16f, 1f);
+        private static readonly Color RimSilverColor = new Color(0.86f, 0.90f, 0.95f, 1f);
+        private static readonly Color ChromeTrimColor = new Color(0.92f, 0.94f, 0.98f, 1f);
         private static readonly Color AccentWhiteColor = new Color(0.98f, 0.99f, 1.00f, 1f);
-        private static readonly Color GoldTrimColor = new Color(1.00f, 0.82f, 0.16f, 1f);
-        private static readonly Color BedDarkColor = new Color(0.20f, 0.22f, 0.28f, 1f);
-        private static readonly Color EcoGlowColor = new Color(0.16f, 0.96f, 0.86f, 1f);
+        private static readonly Color GoldTrimColor = new Color(1.00f, 0.80f, 0.14f, 1f);
+        private static readonly Color DarkCladdingColor = new Color(0.18f, 0.20f, 0.24f, 1f);
+        private static readonly Color OrangeDecorColor = new Color(1.00f, 0.50f, 0.10f, 1f);
 
         private void Awake()
         {
@@ -84,7 +92,7 @@ namespace JamOut.Vehicles
         {
             if (_isHintHighlighted && _animRoutine == null)
             {
-                _hintPhase += Time.deltaTime * 5f;
+                _hintPhase += Time.deltaTime * 5.2f;
                 float s = 1f + 0.08f * Mathf.Sin(_hintPhase);
                 transform.localScale = new Vector3(s, s, s);
             }
@@ -133,7 +141,9 @@ namespace JamOut.Vehicles
             VehicleId = 0;
             VehicleType = "car";
             Category = category;
-            CellLength = (category == VehicleCategory.SUV || category == VehicleCategory.PickupTruck || category == VehicleCategory.LuxuryCar) ? 3 : 2;
+            CellLength = category == VehicleCategory.IndianTruck ? 3
+                       : (category == VehicleCategory.Fortuner || category == VehicleCategory.LuxurySedan || category == VehicleCategory.PickupTruck) ? 3
+                       : 2;
             _baseColor = bodyColor;
             RebuildVisuals(cellSize, useIndianTheme);
             if (_collider != null) _collider.enabled = false;
@@ -143,24 +153,27 @@ namespace JamOut.Vehicles
 
         public static VehicleCategory ResolveCategory(GridVehicleState state, int levelId, int preferredCategory)
         {
-            if (state.IsBlocker) return VehicleCategory.ClassicCar;
+            if (state.IsBlocker) return VehicleCategory.Thar;
 
-            if (state.Id == 0 && preferredCategory >= 0 && preferredCategory <= 9)
+            if (state.Id == 0 && preferredCategory >= 0 && preferredCategory < CategoryCount)
             {
                 return (VehicleCategory)preferredCategory;
             }
 
             if (string.Equals(state.Type, "bus", StringComparison.OrdinalIgnoreCase))
             {
-                return (levelId + state.Id) % 2 == 0 ? VehicleCategory.LuxuryCar : VehicleCategory.SUV;
+                return (levelId + state.Id) % 2 == 0 ? VehicleCategory.Fortuner : VehicleCategory.LuxurySedan;
             }
             if (string.Equals(state.Type, "truck", StringComparison.OrdinalIgnoreCase))
             {
-                return (levelId + state.Id) % 2 == 0 ? VehicleCategory.PickupTruck : VehicleCategory.RacingCar;
+                int pick = (levelId + state.Id) % 3;
+                return pick == 0 ? VehicleCategory.IndianTruck
+                     : pick == 1 ? VehicleCategory.PickupTruck
+                     : VehicleCategory.Scorpio;
             }
 
-            int hash = Mathf.Abs(levelId * 7 + state.Id * 3 + state.ColorIndex);
-            return (VehicleCategory)(hash % 10);
+            int hash = Mathf.Abs(levelId * 7 + state.Id * 5 + state.ColorIndex);
+            return (VehicleCategory)(hash % CategoryCount);
         }
 
         public void SetHintHighlight(bool active)
@@ -171,13 +184,6 @@ namespace JamOut.Vehicles
             {
                 transform.localScale = Vector3.one;
             }
-        }
-
-        public void PlayTapPop()
-        {
-            if (IsBlocker) return;
-            StopActiveAnim();
-            _animRoutine = StartCoroutine(TapPopRoutine());
         }
 
         public void PlayExit(int exitSteps, float cellSize, Action onHalfwayDust, Action<Vehicle> onComplete)
@@ -205,7 +211,7 @@ namespace JamOut.Vehicles
 
         private IEnumerator TapPopRoutine()
         {
-            const float half = 0.055f;
+            const float half = 0.05f;
             float t = 0f;
             while (t < half)
             {
@@ -223,7 +229,6 @@ namespace JamOut.Vehicles
                 yield return null;
             }
             transform.localScale = Vector3.one;
-            _animRoutine = null;
         }
 
         private IEnumerator ExitRoutine(int exitSteps, float cellSize, Action onDust, Action<Vehicle> onComplete)
@@ -232,21 +237,20 @@ namespace JamOut.Vehicles
             onDust?.Invoke();
 
             Vector3 start = HomeWorldPosition;
-            float travelDist = (exitSteps + CellLength + 5.2f) * cellSize;
+            float travelDist = (exitSteps + CellLength + 6.0f) * cellSize;
             Vector3 target = start + transform.forward * travelDist;
-            float duration = Mathf.Clamp(0.28f + exitSteps * 0.045f, 0.30f, 0.68f);
+            float duration = Mathf.Clamp(0.28f + exitSteps * 0.045f, 0.30f, 0.72f);
 
             float t = 0f;
             while (t < duration)
             {
                 t += Time.deltaTime;
                 float u = Mathf.Clamp01(t / duration);
-                float eased = u * u * (1.25f - 0.25f * u);
+                float eased = u * u * (1.28f - 0.28f * u);
                 transform.position = Vector3.LerpUnclamped(start, target, eased);
-                if (u > 0.72f)
+                if (u > 0.74f)
                 {
-                    float fadeScale = Mathf.Lerp(1f, 0.15f, (u - 0.72f) / 0.28f);
-                    transform.localScale = Vector3.one * fadeScale;
+                    transform.localScale = Vector3.one * Mathf.Lerp(1f, 0.12f, (u - 0.74f) / 0.26f);
                 }
                 yield return null;
             }
@@ -259,7 +263,7 @@ namespace JamOut.Vehicles
         private IEnumerator BumpRoutine(float cellSize, Action onComplete)
         {
             Vector3 start = HomeWorldPosition;
-            Vector3 forwardPos = start + transform.forward * (cellSize * 0.38f);
+            Vector3 forwardPos = start + transform.forward * (cellSize * 0.36f);
 
             ApplyTint(new Color(1f, 0.16f, 0.22f, 1f));
 
@@ -297,15 +301,13 @@ namespace JamOut.Vehicles
         {
             for (int i = 0; i < _visualParts.Count; i++)
             {
-                if (_visualParts[i] != null)
-                {
-                    Destroy(_visualParts[i]);
-                }
+                if (_visualParts[i] != null) Destroy(_visualParts[i]);
             }
             _visualParts.Clear();
             _tintedRenderers.Clear();
 
             Material bodyMat = VehicleSkin.GetSharedBodyMaterial();
+            Material glassMat = VehicleSkin.GetSharedGlassMaterial();
             Material shadowMat = VehicleSkin.GetSharedBlobShadowMaterial();
 
             if (IsBlocker)
@@ -315,98 +317,67 @@ namespace JamOut.Vehicles
             }
 
             _collider.enabled = true;
-            float totalLen = Mathf.Max(0.82f, CellLength * 0.88f) * cellSize;
+            float totalLen = Mathf.Max(0.84f, CellLength * 0.88f) * cellSize;
             float width = GetCategoryWidth(Category, cellSize);
             float chassisH = GetCategoryChassisHeight(Category);
-            float groundClearance = (Category == VehicleCategory.SUV || Category == VehicleCategory.PickupTruck) ? 0.16f : 0.10f;
+            float cl = IsHighClearance(Category) ? 0.17f : 0.11f;
 
-            _collider.size = new Vector3(width * 1.08f, chassisH + 0.44f, totalLen);
-            _collider.center = new Vector3(0f, (chassisH + 0.30f) * 0.5f, 0f);
+            _collider.size = new Vector3(width * 1.08f, chassisH + 0.50f, totalLen);
+            _collider.center = new Vector3(0f, (chassisH + 0.34f) * 0.5f, 0f);
 
-            // Soft feathered radial contact shadow
-            CreatePart("BlobShadow", PrimitiveType.Quad, new Vector3(0f, 0.015f, 0f), new Vector3(width * 1.32f, totalLen * 1.24f, 1f), Quaternion.Euler(90f, 0f, 0f), shadowMat, false);
+            // Soft feathered contact shadow grounded beneath chassis
+            CreatePart("BlobShadow", PrimitiveType.Quad, new Vector3(0f, 0.015f, 0f), new Vector3(width * 1.38f, totalLen * 1.26f, 1f), Quaternion.Euler(90f, 0f, 0f), shadowMat, false);
 
-            // Stylized tires + bright metallic rims
-            bool bigWheels = Category == VehicleCategory.SUV || Category == VehicleCategory.PickupTruck;
-            BuildWheels(width, totalLen, groundClearance, bigWheels, Category == VehicleCategory.ClassicCar, bodyMat);
+            if (Category == VehicleCategory.IndianTractor)
+            {
+                BuildIndianTractor(width, totalLen, bodyMat, glassMat);
+                return;
+            }
 
-            // Front & rear bumpers + glowing headlights & taillights
-            BuildBumpersAndLights(width, totalLen, chassisH, groundClearance, bodyMat);
+            // Standard 4-wheel rig (with larger SUV/Truck tires!)
+            bool bigWheels = IsHighClearance(Category);
+            BuildWheels(width, totalLen, bigWheels, bodyMat);
+            BuildBumpersMirrorsLights(width, totalLen, chassisH, cl, bodyMat);
 
-            // Category-specific detailed silhouette (+Z is forward)
             float arrowY;
             switch (Category)
             {
-                case VehicleCategory.SportsCar:
-                    arrowY = BuildSportsCar(width, totalLen, chassisH, groundClearance, bodyMat);
-                    break;
-                case VehicleCategory.Supercar:
-                    arrowY = BuildSupercar(width, totalLen, chassisH, groundClearance, bodyMat);
-                    break;
-                case VehicleCategory.SUV:
-                    arrowY = BuildSuv(width, totalLen, chassisH, groundClearance, bodyMat);
-                    break;
-                case VehicleCategory.PickupTruck:
-                    arrowY = BuildPickupTruck(width, totalLen, chassisH, groundClearance, bodyMat);
-                    break;
-                case VehicleCategory.Hatchback:
-                    arrowY = BuildHatchback(width, totalLen, chassisH, groundClearance, bodyMat);
-                    break;
-                case VehicleCategory.RacingCar:
-                    arrowY = BuildRacingCar(width, totalLen, chassisH, groundClearance, bodyMat);
-                    break;
-                case VehicleCategory.ElectricCar:
-                    arrowY = BuildElectricCar(width, totalLen, chassisH, groundClearance, bodyMat);
-                    break;
-                case VehicleCategory.ClassicCar:
-                    arrowY = BuildClassicCar(width, totalLen, chassisH, groundClearance, bodyMat);
-                    break;
-                case VehicleCategory.LuxuryCar:
-                    arrowY = BuildLuxuryCar(width, totalLen, chassisH, groundClearance, bodyMat);
-                    break;
-                default:
-                    arrowY = BuildSedan(width, totalLen, chassisH, groundClearance, bodyMat);
-                    break;
+                case VehicleCategory.Thar: arrowY = BuildThar(width, totalLen, chassisH, cl, bodyMat, glassMat); break;
+                case VehicleCategory.Fortuner: arrowY = BuildFortuner(width, totalLen, chassisH, cl, bodyMat, glassMat); break;
+                case VehicleCategory.Scorpio: arrowY = BuildScorpio(width, totalLen, chassisH, cl, bodyMat, glassMat); break;
+                case VehicleCategory.XUV700: arrowY = BuildXuv700(width, totalLen, chassisH, cl, bodyMat, glassMat); break;
+                case VehicleCategory.Nexon: arrowY = BuildNexon(width, totalLen, chassisH, cl, bodyMat, glassMat); break;
+                case VehicleCategory.Swift: arrowY = BuildSwift(width, totalLen, chassisH, cl, bodyMat, glassMat); break;
+                case VehicleCategory.Creta: arrowY = BuildCreta(width, totalLen, chassisH, cl, bodyMat, glassMat); break;
+                case VehicleCategory.LuxurySedan: arrowY = BuildLuxurySedan(width, totalLen, chassisH, cl, bodyMat, glassMat); break;
+                case VehicleCategory.IndianTruck: arrowY = BuildIndianTruck(width, totalLen, chassisH, cl, bodyMat, glassMat); break;
+                case VehicleCategory.PickupTruck: arrowY = BuildPickupTruck(width, totalLen, chassisH, cl, bodyMat, glassMat); break;
+                default: arrowY = BuildSportsCar(width, totalLen, chassisH, cl, bodyMat, glassMat); break;
             }
 
-            // Crisp roof direction badge so kids always see direction cleanly
-            CreatePart("DirArrowShaft", PrimitiveType.Cube, new Vector3(0f, arrowY, -0.04f), new Vector3(width * 0.16f, 0.035f, 0.22f), Quaternion.identity, bodyMat, false, GoldTrimColor);
-            CreatePart("DirArrowHead", PrimitiveType.Cube, new Vector3(0f, arrowY, 0.09f), new Vector3(width * 0.28f, 0.035f, 0.13f), Quaternion.Euler(0f, 45f, 0f), bodyMat, false, GoldTrimColor);
+            // Crisp clean white/gold forward indicator arrow on top roof
+            CreatePart("DirArrowShaft", PrimitiveType.Cube, new Vector3(0f, arrowY, -0.04f), new Vector3(width * 0.14f, 0.025f, 0.20f), Quaternion.identity, bodyMat, false, GoldTrimColor);
+            CreatePart("DirArrowHead", PrimitiveType.Cube, new Vector3(0f, arrowY, 0.08f), new Vector3(width * 0.25f, 0.025f, 0.12f), Quaternion.Euler(0f, 45f, 0f), bodyMat, false, GoldTrimColor);
         }
 
-        private void BuildBlockerVisual(float cellSize, bool useIndianTheme, Material bodyMat, Material shadowMat)
+        private static bool IsHighClearance(VehicleCategory cat)
         {
-            _collider.enabled = false;
-            _collider.size = new Vector3(cellSize * 0.7f, 0.6f, cellSize * 0.7f);
-            _collider.center = new Vector3(0f, 0.3f, 0f);
-
-            CreatePart("Shadow", PrimitiveType.Quad, new Vector3(0f, 0.015f, 0f), new Vector3(cellSize * 0.85f, cellSize * 0.85f, 1f), Quaternion.Euler(90f, 0f, 0f), shadowMat, false);
-
-            if (useIndianTheme)
-            {
-                CreatePart("CowBody", PrimitiveType.Cube, new Vector3(0f, 0.28f, 0f), new Vector3(0.44f, 0.34f, 0.60f) * cellSize, Quaternion.identity, bodyMat, true);
-                CreatePart("CowHead", PrimitiveType.Cube, new Vector3(0f, 0.44f, 0.32f * cellSize), new Vector3(0.26f, 0.24f, 0.24f) * cellSize, Quaternion.identity, bodyMat, true);
-                CreatePart("CowSnout", PrimitiveType.Cube, new Vector3(0f, 0.38f, 0.45f * cellSize), new Vector3(0.20f, 0.12f, 0.10f) * cellSize, Quaternion.identity, bodyMat, false, new Color(1.0f, 0.64f, 0.78f, 1f));
-                CreatePart("CowSpot", PrimitiveType.Cube, new Vector3(0.08f * cellSize, 0.46f, -0.06f * cellSize), new Vector3(0.24f, 0.04f, 0.22f) * cellSize, Quaternion.identity, bodyMat, false, TireRubberColor);
-                CreatePart("CowHorns", PrimitiveType.Cube, new Vector3(0f, 0.58f, 0.30f * cellSize), new Vector3(0.32f, 0.06f, 0.06f) * cellSize, Quaternion.identity, bodyMat, false, GoldTrimColor);
-            }
-            else
-            {
-                CreatePart("ConeBase", PrimitiveType.Cube, new Vector3(0f, 0.07f, 0f), new Vector3(0.68f * cellSize, 0.10f, 0.68f * cellSize), Quaternion.identity, bodyMat, false, TireRubberColor);
-                CreatePart("ConeLower", PrimitiveType.Cylinder, new Vector3(0f, 0.24f, 0f), new Vector3(0.50f * cellSize, 0.14f, 0.50f * cellSize), Quaternion.identity, bodyMat, true);
-                CreatePart("ConeStripe", PrimitiveType.Cylinder, new Vector3(0f, 0.40f, 0f), new Vector3(0.38f * cellSize, 0.08f, 0.38f * cellSize), Quaternion.identity, bodyMat, false, AccentWhiteColor);
-                CreatePart("ConeTip", PrimitiveType.Cylinder, new Vector3(0f, 0.52f, 0f), new Vector3(0.24f * cellSize, 0.10f, 0.24f * cellSize), Quaternion.identity, bodyMat, true);
-            }
+            return cat == VehicleCategory.Thar || cat == VehicleCategory.Fortuner ||
+                   cat == VehicleCategory.Scorpio || cat == VehicleCategory.XUV700 ||
+                   cat == VehicleCategory.IndianTruck || cat == VehicleCategory.PickupTruck ||
+                   cat == VehicleCategory.Creta;
         }
 
         private static float GetCategoryWidth(VehicleCategory cat, float cellSize)
         {
             switch (cat)
             {
-                case VehicleCategory.Supercar: return cellSize * 0.78f;
-                case VehicleCategory.SUV: return cellSize * 0.76f;
-                case VehicleCategory.PickupTruck: return cellSize * 0.76f;
-                case VehicleCategory.Hatchback: return cellSize * 0.68f;
+                case VehicleCategory.IndianTruck: return cellSize * 0.78f;
+                case VehicleCategory.Fortuner:
+                case VehicleCategory.Scorpio:
+                case VehicleCategory.XUV700:
+                case VehicleCategory.SportsCar: return cellSize * 0.76f;
+                case VehicleCategory.Swift: return cellSize * 0.68f;
                 default: return cellSize * 0.72f;
             }
         }
@@ -415,191 +386,267 @@ namespace JamOut.Vehicles
         {
             switch (cat)
             {
-                case VehicleCategory.Supercar: return 0.24f;
-                case VehicleCategory.SportsCar:
-                case VehicleCategory.RacingCar: return 0.28f;
-                case VehicleCategory.SUV: return 0.42f;
-                case VehicleCategory.PickupTruck: return 0.38f;
-                case VehicleCategory.Hatchback: return 0.32f;
-                default: return 0.31f;
+                case VehicleCategory.IndianTruck: return 0.44f;
+                case VehicleCategory.Fortuner:
+                case VehicleCategory.Scorpio:
+                case VehicleCategory.Thar: return 0.40f;
+                case VehicleCategory.XUV700:
+                case VehicleCategory.Creta:
+                case VehicleCategory.PickupTruck: return 0.36f;
+                case VehicleCategory.SportsCar: return 0.24f;
+                default: return 0.30f;
             }
         }
 
-        private void BuildWheels(float width, float totalLen, float clearance, bool large, bool whiteWall, Material bodyMat)
+        private void BuildBlockerVisual(float cellSize, bool useIndianTheme, Material bodyMat, Material shadowMat)
         {
-            float wheelX = width * 0.47f;
+            _collider.enabled = false;
+            _collider.size = new Vector3(cellSize * 0.75f, 0.6f, cellSize * 0.75f);
+            _collider.center = new Vector3(0f, 0.3f, 0f);
+
+            CreatePart("Shadow", PrimitiveType.Quad, new Vector3(0f, 0.015f, 0f), new Vector3(cellSize * 0.90f, cellSize * 0.60f, 1f), Quaternion.Euler(90f, 0f, 0f), shadowMat, false);
+
+            if (useIndianTheme)
+            {
+                CreatePart("CowBody", PrimitiveType.Cube, new Vector3(0f, 0.28f, 0f), new Vector3(0.46f, 0.36f, 0.60f) * cellSize, Quaternion.identity, bodyMat, true);
+                CreatePart("CowHead", PrimitiveType.Cube, new Vector3(0f, 0.44f, 0.34f * cellSize), new Vector3(0.26f, 0.24f, 0.24f) * cellSize, Quaternion.identity, bodyMat, true);
+                CreatePart("CowSnout", PrimitiveType.Cube, new Vector3(0f, 0.38f, 0.46f * cellSize), new Vector3(0.20f, 0.12f, 0.10f) * cellSize, Quaternion.identity, bodyMat, false, new Color(1.0f, 0.64f, 0.78f, 1f));
+                CreatePart("CowSpot", PrimitiveType.Cube, new Vector3(0.08f * cellSize, 0.47f, -0.06f * cellSize), new Vector3(0.24f, 0.04f, 0.22f) * cellSize, Quaternion.identity, bodyMat, false, TireRubberColor);
+                CreatePart("CowHorns", PrimitiveType.Cube, new Vector3(0f, 0.58f, 0.30f * cellSize), new Vector3(0.32f, 0.06f, 0.06f) * cellSize, Quaternion.identity, bodyMat, false, GoldTrimColor);
+            }
+            else
+            {
+                // Realistic red plastic molded highway barrier (matches all 3 reference images!)
+                CreatePart("BarrierFootL", PrimitiveType.Cube, new Vector3(-0.24f * cellSize, 0.08f, 0f), new Vector3(0.18f * cellSize, 0.12f, 0.36f * cellSize), Quaternion.identity, bodyMat, false, DarkCladdingColor);
+                CreatePart("BarrierFootR", PrimitiveType.Cube, new Vector3(0.24f * cellSize, 0.08f, 0f), new Vector3(0.18f * cellSize, 0.12f, 0.36f * cellSize), Quaternion.identity, bodyMat, false, DarkCladdingColor);
+                CreatePart("BarrierWall", PrimitiveType.Cube, new Vector3(0f, 0.34f, 0f), new Vector3(0.84f * cellSize, 0.44f, 0.26f * cellSize), Quaternion.identity, bodyMat, true);
+                CreatePart("BarrierReflectL", PrimitiveType.Cube, new Vector3(-0.22f * cellSize, 0.42f, 0.14f * cellSize), new Vector3(0.20f * cellSize, 0.08f, 0.04f), Quaternion.identity, bodyMat, false, AccentWhiteColor);
+                CreatePart("BarrierReflectR", PrimitiveType.Cube, new Vector3(0.22f * cellSize, 0.42f, 0.14f * cellSize), new Vector3(0.20f * cellSize, 0.08f, 0.04f), Quaternion.identity, bodyMat, false, AccentWhiteColor);
+                CreatePart("BarrierCap", PrimitiveType.Cube, new Vector3(0f, 0.58f, 0f), new Vector3(0.80f * cellSize, 0.06f, 0.20f * cellSize), Quaternion.identity, bodyMat, false, AccentWhiteColor);
+            }
+        }
+
+        private void BuildWheels(float width, float totalLen, bool large, Material bodyMat)
+        {
+            float wheelX = width * 0.48f;
             float wheelZ = totalLen * 0.30f;
-            float wheelR = large ? 0.26f : 0.21f;
-            Vector3 tireScale = new Vector3(0.11f, wheelR, wheelR);
-            Vector3 rimScale = new Vector3(0.12f, wheelR * 0.56f, wheelR * 0.56f);
-            float y = wheelR * 0.5f;
+            float r = large ? 0.29f : 0.23f;
+            float w = large ? 0.13f : 0.11f;
+            float y = r * 0.5f;
 
-            CreateWheel("FL", new Vector3(-wheelX, y, wheelZ), tireScale, rimScale, whiteWall, bodyMat);
-            CreateWheel("FR", new Vector3(wheelX, y, wheelZ), tireScale, rimScale, whiteWall, bodyMat);
-            CreateWheel("RL", new Vector3(-wheelX, y, -wheelZ), tireScale, rimScale, whiteWall, bodyMat);
-            CreateWheel("RR", new Vector3(wheelX, y, -wheelZ), tireScale, rimScale, whiteWall, bodyMat);
+            CreateWheel("FL", new Vector3(-wheelX, y, wheelZ), r, w, bodyMat);
+            CreateWheel("FR", new Vector3(wheelX, y, wheelZ), r, w, bodyMat);
+            CreateWheel("RL", new Vector3(-wheelX, y, -wheelZ), r, w, bodyMat);
+            CreateWheel("RR", new Vector3(wheelX, y, -wheelZ), r, w, bodyMat);
         }
 
-        private void CreateWheel(string tag, Vector3 pos, Vector3 tireScale, Vector3 rimScale, bool whiteWall, Material bodyMat)
+        private void CreateWheel(string tag, Vector3 pos, float r, float w, Material bodyMat)
         {
-            CreatePart($"Tire_{tag}", PrimitiveType.Cylinder, pos, new Vector3(tireScale.y, tireScale.x * 0.5f, tireScale.z), Quaternion.Euler(0f, 0f, 90f), bodyMat, false, TireRubberColor);
-            Color hubColor = whiteWall ? AccentWhiteColor : RimSilverColor;
-            CreatePart($"Rim_{tag}", PrimitiveType.Cylinder, pos, new Vector3(rimScale.y, rimScale.x * 0.55f, rimScale.z), Quaternion.Euler(0f, 0f, 90f), bodyMat, false, hubColor);
+            CreatePart($"Tire_{tag}", PrimitiveType.Cylinder, pos, new Vector3(r, w * 0.5f, r), Quaternion.Euler(0f, 0f, 90f), bodyMat, false, TireRubberColor);
+            CreatePart($"Rim_{tag}", PrimitiveType.Cylinder, pos, new Vector3(r * 0.58f, w * 0.56f, r * 0.58f), Quaternion.Euler(0f, 0f, 90f), bodyMat, false, RimSilverColor);
         }
 
-        private void BuildBumpersAndLights(float width, float totalLen, float chassisH, float clearance, Material bodyMat)
+        private void BuildBumpersMirrorsLights(float w, float len, float ch, float cl, Material bodyMat)
         {
-            float bodyCenterY = clearance + chassisH * 0.5f;
-            float bumperY = clearance + 0.05f;
-            bool chromeBumpers = Category == VehicleCategory.ClassicCar || Category == VehicleCategory.LuxuryCar || Category == VehicleCategory.PickupTruck;
-            Color bumperCol = chromeBumpers ? ChromeTrimColor : TireRubberColor;
+            float bumpY = cl + 0.06f;
+            CreatePart("FrontBumper", PrimitiveType.Cube, new Vector3(0f, bumpY, len * 0.495f), new Vector3(w * 0.96f, 0.09f, 0.08f), Quaternion.identity, bodyMat, false, DarkCladdingColor);
+            CreatePart("RearBumper", PrimitiveType.Cube, new Vector3(0f, bumpY, -len * 0.495f), new Vector3(w * 0.96f, 0.09f, 0.08f), Quaternion.identity, bodyMat, false, DarkCladdingColor);
 
-            CreatePart("FrontBumper", PrimitiveType.Cube, new Vector3(0f, bumperY, totalLen * 0.495f), new Vector3(width * 0.94f, 0.09f, 0.08f), Quaternion.identity, bodyMat, false, bumperCol);
-            CreatePart("RearBumper", PrimitiveType.Cube, new Vector3(0f, bumperY, -totalLen * 0.495f), new Vector3(width * 0.94f, 0.09f, 0.08f), Quaternion.identity, bodyMat, false, bumperCol);
+            float lx = w * 0.32f;
+            float ly = cl + ch * 0.56f;
+            Vector3 lScale = new Vector3(w * 0.21f, 0.09f, 0.07f);
+            CreatePart("HeadlightL", PrimitiveType.Cube, new Vector3(-lx, ly, len * 0.495f), lScale, Quaternion.identity, bodyMat, false, HeadlightColor);
+            CreatePart("HeadlightR", PrimitiveType.Cube, new Vector3(lx, ly, len * 0.495f), lScale, Quaternion.identity, bodyMat, false, HeadlightColor);
+            CreatePart("TaillightL", PrimitiveType.Cube, new Vector3(-lx, ly, -len * 0.495f), lScale, Quaternion.identity, bodyMat, false, TaillightColor);
+            CreatePart("TaillightR", PrimitiveType.Cube, new Vector3(lx, ly, -len * 0.495f), lScale, Quaternion.identity, bodyMat, false, TaillightColor);
 
-            float lightX = width * 0.31f;
-            float lightY = bodyCenterY + 0.04f;
-            Vector3 lScale = new Vector3(width * 0.21f, 0.09f, 0.07f);
-            CreatePart("HeadlightL", PrimitiveType.Cube, new Vector3(-lightX, lightY, totalLen * 0.49f), lScale, Quaternion.identity, bodyMat, false, HeadlightColor);
-            CreatePart("HeadlightR", PrimitiveType.Cube, new Vector3(lightX, lightY, totalLen * 0.49f), lScale, Quaternion.identity, bodyMat, false, HeadlightColor);
-            CreatePart("TaillightL", PrimitiveType.Cube, new Vector3(-lightX, lightY, -totalLen * 0.49f), lScale, Quaternion.identity, bodyMat, false, TaillightColor);
-            CreatePart("TaillightR", PrimitiveType.Cube, new Vector3(lightX, lightY, -totalLen * 0.49f), lScale, Quaternion.identity, bodyMat, false, TaillightColor);
-
-            // Side mirrors
-            float mirrorY = clearance + chassisH + 0.08f;
-            CreatePart("MirrorL", PrimitiveType.Cube, new Vector3(-width * 0.54f, mirrorY, totalLen * 0.16f), new Vector3(0.08f, 0.07f, 0.08f), Quaternion.identity, bodyMat, true);
-            CreatePart("MirrorR", PrimitiveType.Cube, new Vector3(width * 0.54f, mirrorY, totalLen * 0.16f), new Vector3(0.08f, 0.07f, 0.08f), Quaternion.identity, bodyMat, true);
+            float my = cl + ch + 0.08f;
+            CreatePart("MirrorL", PrimitiveType.Cube, new Vector3(-w * 0.55f, my, len * 0.16f), new Vector3(0.09f, 0.08f, 0.08f), Quaternion.identity, bodyMat, true);
+            CreatePart("MirrorR", PrimitiveType.Cube, new Vector3(w * 0.55f, my, len * 0.16f), new Vector3(0.09f, 0.08f, 0.08f), Quaternion.identity, bodyMat, true);
         }
 
-        private float BuildSportsCar(float w, float len, float ch, float cl, Material mat)
+        // 1. Mahindra Thar-inspired boxy 4x4 off-roader
+        private float BuildThar(float w, float len, float ch, float cl, Material mat, Material glass)
         {
-            float baseTop = cl + ch;
+            float top = cl + ch;
+            CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w * 0.94f, ch, len), Quaternion.identity, mat, true);
+            CreatePart("FenderCladL", PrimitiveType.Cube, new Vector3(-w * 0.49f, cl + 0.08f, 0f), new Vector3(0.08f, 0.14f, len * 0.92f), Quaternion.identity, mat, false, DarkCladdingColor);
+            CreatePart("FenderCladR", PrimitiveType.Cube, new Vector3(w * 0.49f, cl + 0.08f, 0f), new Vector3(0.08f, 0.14f, len * 0.92f), Quaternion.identity, mat, false, DarkCladdingColor);
+            // Iconic vertical 7-slot grille look
+            for (int s = -2; s <= 2; s++)
+            {
+                CreatePart($"Slot_{s}", PrimitiveType.Cube, new Vector3(s * w * 0.10f, cl + ch * 0.58f, len * 0.50f), new Vector3(0.035f, ch * 0.55f, 0.04f), Quaternion.identity, mat, false, TireRubberColor);
+            }
+            // Boxy black hardtop cabin + upright windshield + rear spare wheel
+            CreatePart("Hardtop", PrimitiveType.Cube, new Vector3(0f, top + 0.16f, -len * 0.12f), new Vector3(w * 0.86f, 0.30f, len * 0.58f), Quaternion.identity, mat, false, DarkCladdingColor);
+            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, top + 0.15f, len * 0.18f), new Vector3(w * 0.78f, 0.22f, 0.08f), Quaternion.identity, glass, false, GlassTintColor);
+            CreatePart("SpareTire", PrimitiveType.Cylinder, new Vector3(0f, cl + ch * 0.65f, -len * 0.52f), new Vector3(0.28f, 0.08f, 0.28f), Quaternion.Euler(90f, 0f, 0f), mat, false, TireRubberColor);
+            return top + 0.33f;
+        }
+
+        // 2. Toyota Fortuner-inspired commanding full-size SUV
+        private float BuildFortuner(float w, float len, float ch, float cl, Material mat, Material glass)
+        {
+            float top = cl + ch;
             CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w, ch, len), Quaternion.identity, mat, true);
-            // Twin white racing stripes
-            CreatePart("StripeL", PrimitiveType.Cube, new Vector3(-w * 0.14f, baseTop + 0.01f, 0f), new Vector3(w * 0.11f, 0.02f, len * 0.96f), Quaternion.identity, mat, false, AccentWhiteColor);
-            CreatePart("StripeR", PrimitiveType.Cube, new Vector3(w * 0.14f, baseTop + 0.01f, 0f), new Vector3(w * 0.11f, 0.02f, len * 0.96f), Quaternion.identity, mat, false, AccentWhiteColor);
-            // Sleek coupe cabin
-            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.11f, -len * 0.06f), new Vector3(w * 0.78f, 0.21f, len * 0.44f), Quaternion.identity, mat, true);
-            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.11f, len * 0.16f), new Vector3(w * 0.73f, 0.16f, 0.11f), Quaternion.identity, mat, false, WindowGlassColor);
-            CreatePart("RearGlass", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.10f, -len * 0.27f), new Vector3(w * 0.68f, 0.14f, 0.10f), Quaternion.identity, mat, false, WindowGlassColor);
-            // Rear spoiler wing + exhaust tips
-            CreatePart("Spoiler", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.10f, -len * 0.44f), new Vector3(w * 0.86f, 0.05f, 0.14f), Quaternion.identity, mat, false, TireRubberColor);
-            CreatePart("ExhaustL", PrimitiveType.Cylinder, new Vector3(-w * 0.22f, cl + 0.04f, -len * 0.51f), new Vector3(0.07f, 0.05f, 0.07f), Quaternion.Euler(90f, 0f, 0f), mat, false, ChromeTrimColor);
-            CreatePart("ExhaustR", PrimitiveType.Cylinder, new Vector3(w * 0.22f, cl + 0.04f, -len * 0.51f), new Vector3(0.07f, 0.05f, 0.07f), Quaternion.Euler(90f, 0f, 0f), mat, false, ChromeTrimColor);
-            return baseTop + 0.23f;
+            CreatePart("ChromeGrille", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.56f, len * 0.50f), new Vector3(w * 0.54f, ch * 0.58f, 0.05f), Quaternion.identity, mat, false, ChromeTrimColor);
+            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, top + 0.15f, -len * 0.08f), new Vector3(w * 0.90f, 0.29f, len * 0.68f), Quaternion.identity, mat, true);
+            CreatePart("GlassBand", PrimitiveType.Cube, new Vector3(0f, top + 0.14f, -len * 0.06f), new Vector3(w * 0.92f, 0.17f, len * 0.60f), Quaternion.identity, glass, false, GlassTintColor);
+            CreatePart("RoofRailL", PrimitiveType.Cube, new Vector3(-w * 0.35f, top + 0.31f, -len * 0.08f), new Vector3(0.05f, 0.05f, len * 0.54f), Quaternion.identity, mat, false, ChromeTrimColor);
+            CreatePart("RoofRailR", PrimitiveType.Cube, new Vector3(w * 0.35f, top + 0.31f, -len * 0.08f), new Vector3(0.05f, 0.05f, len * 0.54f), Quaternion.identity, mat, false, ChromeTrimColor);
+            return top + 0.32f;
         }
 
-        private float BuildSupercar(float w, float len, float ch, float cl, Material mat)
+        // 3. Mahindra Scorpio-inspired tall boxy rugged SUV
+        private float BuildScorpio(float w, float len, float ch, float cl, Material mat, Material glass)
         {
-            float baseTop = cl + ch;
-            CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w, ch, len), Quaternion.identity, mat, true);
-            CreatePart("FrontSplitter", PrimitiveType.Cube, new Vector3(0f, cl + 0.02f, len * 0.49f), new Vector3(w * 0.98f, 0.04f, 0.12f), Quaternion.identity, mat, false, TireRubberColor);
-            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.09f, len * 0.02f), new Vector3(w * 0.72f, 0.18f, len * 0.42f), Quaternion.identity, mat, false, TireRubberColor);
-            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.09f, len * 0.23f), new Vector3(w * 0.68f, 0.14f, 0.12f), Quaternion.identity, mat, false, WindowGlassColor);
-            // Mid-engine louver cover + elevated GT wing
-            CreatePart("EngineGlass", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.03f, -len * 0.26f), new Vector3(w * 0.56f, 0.05f, len * 0.22f), Quaternion.identity, mat, false, EcoGlowColor);
-            CreatePart("WingStrutL", PrimitiveType.Cube, new Vector3(-w * 0.24f, baseTop + 0.09f, -len * 0.42f), new Vector3(0.05f, 0.16f, 0.08f), Quaternion.identity, mat, false, TireRubberColor);
-            CreatePart("WingStrutR", PrimitiveType.Cube, new Vector3(w * 0.24f, baseTop + 0.09f, -len * 0.42f), new Vector3(0.05f, 0.16f, 0.08f), Quaternion.identity, mat, false, TireRubberColor);
-            CreatePart("GTWing", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.17f, -len * 0.43f), new Vector3(w * 0.98f, 0.045f, 0.18f), Quaternion.identity, mat, false, GoldTrimColor);
-            return baseTop + 0.20f;
+            float top = cl + ch;
+            CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w * 0.96f, ch, len), Quaternion.identity, mat, true);
+            CreatePart("HoodScoop", PrimitiveType.Cube, new Vector3(0f, top + 0.025f, len * 0.26f), new Vector3(w * 0.42f, 0.05f, len * 0.24f), Quaternion.identity, mat, false, DarkCladdingColor);
+            CreatePart("GrilleChrome", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.60f, len * 0.50f), new Vector3(w * 0.48f, ch * 0.46f, 0.05f), Quaternion.identity, mat, false, ChromeTrimColor);
+            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, top + 0.16f, -len * 0.10f), new Vector3(w * 0.88f, 0.30f, len * 0.64f), Quaternion.identity, mat, true);
+            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, top + 0.16f, len * 0.22f), new Vector3(w * 0.82f, 0.20f, 0.09f), Quaternion.identity, glass, false, GlassTintColor);
+            CreatePart("TailSpoiler", PrimitiveType.Cube, new Vector3(0f, top + 0.32f, -len * 0.42f), new Vector3(w * 0.78f, 0.05f, 0.10f), Quaternion.identity, mat, false, DarkCladdingColor);
+            return top + 0.34f;
         }
 
-        private float BuildSuv(float w, float len, float ch, float cl, Material mat)
+        // 4. Mahindra XUV700-inspired wide modern flagship SUV
+        private float BuildXuv700(float w, float len, float ch, float cl, Material mat, Material glass)
         {
-            float baseTop = cl + ch;
+            float top = cl + ch;
             CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w, ch, len), Quaternion.identity, mat, true);
-            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.14f, -len * 0.10f), new Vector3(w * 0.88f, 0.26f, len * 0.64f), Quaternion.identity, mat, true);
-            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.13f, len * 0.22f), new Vector3(w * 0.82f, 0.18f, 0.10f), Quaternion.identity, mat, false, WindowGlassColor);
-            // Roof rack rails + spare tire on rear tailgate
-            CreatePart("RoofRailL", PrimitiveType.Cube, new Vector3(-w * 0.34f, baseTop + 0.29f, -len * 0.10f), new Vector3(0.05f, 0.05f, len * 0.52f), Quaternion.identity, mat, false, ChromeTrimColor);
-            CreatePart("RoofRailR", PrimitiveType.Cube, new Vector3(w * 0.34f, baseTop + 0.29f, -len * 0.10f), new Vector3(0.05f, 0.05f, len * 0.52f), Quaternion.identity, mat, false, ChromeTrimColor);
-            CreatePart("SpareTire", PrimitiveType.Cylinder, new Vector3(0f, cl + ch * 0.65f, -len * 0.52f), new Vector3(0.24f, 0.07f, 0.24f), Quaternion.Euler(90f, 0f, 0f), mat, false, TireRubberColor);
-            CreatePart("SpareHub", PrimitiveType.Cylinder, new Vector3(0f, cl + ch * 0.65f, -len * 0.53f), new Vector3(0.14f, 0.07f, 0.14f), Quaternion.Euler(90f, 0f, 0f), mat, false, RimSilverColor);
-            return baseTop + 0.31f;
+            CreatePart("DrlLeft", PrimitiveType.Cube, new Vector3(-w * 0.32f, cl + ch * 0.34f, len * 0.50f), new Vector3(0.06f, 0.16f, 0.04f), Quaternion.identity, mat, false, DrlCyanColor);
+            CreatePart("DrlRight", PrimitiveType.Cube, new Vector3(w * 0.32f, cl + ch * 0.34f, len * 0.50f), new Vector3(0.06f, 0.16f, 0.04f), Quaternion.identity, mat, false, DrlCyanColor);
+            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, top + 0.13f, -len * 0.06f), new Vector3(w * 0.86f, 0.24f, len * 0.62f), Quaternion.identity, mat, true);
+            CreatePart("PanoramicRoof", PrimitiveType.Cube, new Vector3(0f, top + 0.26f, -len * 0.06f), new Vector3(w * 0.76f, 0.03f, len * 0.52f), Quaternion.identity, glass, false, GlassTintColor);
+            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, top + 0.13f, len * 0.25f), new Vector3(w * 0.80f, 0.17f, 0.10f), Quaternion.identity, glass, false, GlassTintColor);
+            return top + 0.30f;
         }
 
-        private float BuildPickupTruck(float w, float len, float ch, float cl, Material mat)
+        // 5. Tata Nexon-inspired compact crossover coupe-SUV
+        private float BuildNexon(float w, float len, float ch, float cl, Material mat, Material glass)
         {
-            float baseTop = cl + ch;
-            CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w, ch, len), Quaternion.identity, mat, true);
-            CreatePart("CrewCab", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.13f, len * 0.10f), new Vector3(w * 0.88f, 0.25f, len * 0.36f), Quaternion.identity, mat, true);
-            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.13f, len * 0.28f), new Vector3(w * 0.80f, 0.17f, 0.10f), Quaternion.identity, mat, false, WindowGlassColor);
-            // Open dark cargo bed + rollbar
-            CreatePart("BedFloor", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.01f, -len * 0.26f), new Vector3(w * 0.78f, 0.04f, len * 0.40f), Quaternion.identity, mat, false, BedDarkColor);
-            CreatePart("BedRailL", PrimitiveType.Cube, new Vector3(-w * 0.44f, baseTop + 0.05f, -len * 0.26f), new Vector3(0.08f, 0.08f, len * 0.44f), Quaternion.identity, mat, true);
-            CreatePart("BedRailR", PrimitiveType.Cube, new Vector3(w * 0.44f, baseTop + 0.05f, -len * 0.26f), new Vector3(0.08f, 0.08f, len * 0.44f), Quaternion.identity, mat, true);
-            CreatePart("RollBar", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.16f, -len * 0.10f), new Vector3(w * 0.80f, 0.07f, 0.07f), Quaternion.identity, mat, false, ChromeTrimColor);
-            return baseTop + 0.28f;
+            float top = cl + ch;
+            CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w * 0.96f, ch, len), Quaternion.identity, mat, true);
+            CreatePart("BeltArch", PrimitiveType.Cube, new Vector3(0f, top + 0.02f, -len * 0.08f), new Vector3(w * 0.99f, 0.05f, len * 0.66f), Quaternion.identity, mat, false, AccentWhiteColor);
+            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, top + 0.13f, -len * 0.10f), new Vector3(w * 0.82f, 0.22f, len * 0.56f), Quaternion.identity, mat, true);
+            CreatePart("GlassRoof", PrimitiveType.Cube, new Vector3(0f, top + 0.25f, -len * 0.10f), new Vector3(w * 0.76f, 0.03f, len * 0.48f), Quaternion.identity, mat, false, AccentWhiteColor);
+            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, top + 0.12f, len * 0.19f), new Vector3(w * 0.76f, 0.16f, 0.10f), Quaternion.identity, glass, false, GlassTintColor);
+            return top + 0.29f;
         }
 
-        private float BuildHatchback(float w, float len, float ch, float cl, Material mat)
+        // 6. Maruti Suzuki Swift-inspired playful floating-roof hatchback
+        private float BuildSwift(float w, float len, float ch, float cl, Material mat, Material glass)
         {
-            float baseTop = cl + ch;
-            CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w, ch, len), Quaternion.identity, mat, true);
-            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.12f, -len * 0.12f), new Vector3(w * 0.84f, 0.23f, len * 0.62f), Quaternion.identity, mat, true);
-            CreatePart("ContrastRoof", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.24f, -len * 0.12f), new Vector3(w * 0.78f, 0.04f, len * 0.54f), Quaternion.identity, mat, false, AccentWhiteColor);
-            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.12f, len * 0.19f), new Vector3(w * 0.78f, 0.16f, 0.10f), Quaternion.identity, mat, false, WindowGlassColor);
-            CreatePart("RearHatchGlass", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.12f, -len * 0.43f), new Vector3(w * 0.72f, 0.15f, 0.08f), Quaternion.identity, mat, false, WindowGlassColor);
-            return baseTop + 0.28f;
+            float top = cl + ch;
+            CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w * 0.96f, ch, len), Quaternion.identity, mat, true);
+            CreatePart("FloatingPillars", PrimitiveType.Cube, new Vector3(0f, top + 0.11f, -len * 0.10f), new Vector3(w * 0.85f, 0.18f, len * 0.60f), Quaternion.identity, glass, false, TireRubberColor);
+            CreatePart("RoofCap", PrimitiveType.Cube, new Vector3(0f, top + 0.22f, -len * 0.11f), new Vector3(w * 0.82f, 0.055f, len * 0.56f), Quaternion.identity, mat, true);
+            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, top + 0.11f, len * 0.20f), new Vector3(w * 0.78f, 0.15f, 0.09f), Quaternion.identity, glass, false, GlassTintColor);
+            return top + 0.27f;
         }
 
-        private float BuildSedan(float w, float len, float ch, float cl, Material mat)
+        // 7. Hyundai Creta-inspired boxy modern SUV with split lights & skid plates
+        private float BuildCreta(float w, float len, float ch, float cl, Material mat, Material glass)
         {
-            float baseTop = cl + ch;
+            float top = cl + ch;
             CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w, ch, len), Quaternion.identity, mat, true);
-            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.11f, -len * 0.04f), new Vector3(w * 0.80f, 0.22f, len * 0.48f), Quaternion.identity, mat, true);
-            CreatePart("RoofCap", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.23f, -len * 0.04f), new Vector3(w * 0.70f, 0.04f, len * 0.36f), Quaternion.identity, mat, false, AccentWhiteColor);
-            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.11f, len * 0.20f), new Vector3(w * 0.74f, 0.16f, 0.10f), Quaternion.identity, mat, false, WindowGlassColor);
-            CreatePart("SideTrim", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.75f, 0f), new Vector3(w * 1.02f, 0.04f, len * 0.86f), Quaternion.identity, mat, false, ChromeTrimColor);
-            return baseTop + 0.27f;
+            CreatePart("SkidFront", PrimitiveType.Cube, new Vector3(0f, cl + 0.03f, len * 0.50f), new Vector3(w * 0.60f, 0.08f, 0.08f), Quaternion.identity, mat, false, RimSilverColor);
+            CreatePart("LightBar", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.72f, len * 0.50f), new Vector3(w * 0.86f, 0.045f, 0.05f), Quaternion.identity, mat, false, AccentWhiteColor);
+            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, top + 0.13f, -len * 0.08f), new Vector3(w * 0.86f, 0.24f, len * 0.62f), Quaternion.identity, mat, true);
+            CreatePart("ContrastArch", PrimitiveType.Cube, new Vector3(0f, top + 0.26f, -len * 0.08f), new Vector3(w * 0.82f, 0.035f, len * 0.58f), Quaternion.identity, mat, false, RimSilverColor);
+            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, top + 0.13f, len * 0.23f), new Vector3(w * 0.78f, 0.16f, 0.10f), Quaternion.identity, glass, false, GlassTintColor);
+            return top + 0.30f;
         }
 
-        private float BuildRacingCar(float w, float len, float ch, float cl, Material mat)
+        // 8. Executive Luxury Sedan
+        private float BuildLuxurySedan(float w, float len, float ch, float cl, Material mat, Material glass)
         {
-            float baseTop = cl + ch;
+            float top = cl + ch;
             CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w, ch, len), Quaternion.identity, mat, true);
-            CreatePart("NoseSplitter", PrimitiveType.Cube, new Vector3(0f, cl + 0.02f, len * 0.50f), new Vector3(w * 0.96f, 0.04f, 0.10f), Quaternion.identity, mat, false, GoldTrimColor);
-            CreatePart("HoodNumberPad", PrimitiveType.Cylinder, new Vector3(0f, baseTop + 0.015f, len * 0.28f), new Vector3(w * 0.44f, 0.015f, w * 0.44f), Quaternion.identity, mat, false, AccentWhiteColor);
-            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.10f, -len * 0.04f), new Vector3(w * 0.74f, 0.20f, len * 0.44f), Quaternion.identity, mat, true);
-            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.10f, len * 0.18f), new Vector3(w * 0.70f, 0.15f, 0.10f), Quaternion.identity, mat, false, WindowGlassColor);
-            CreatePart("RaceWing", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.14f, -len * 0.44f), new Vector3(w * 0.96f, 0.05f, 0.15f), Quaternion.identity, mat, false, AccentWhiteColor);
-            return baseTop + 0.22f;
+            CreatePart("LuxuryGrille", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.54f, len * 0.50f), new Vector3(w * 0.42f, ch * 0.64f, 0.05f), Quaternion.identity, mat, false, ChromeTrimColor);
+            CreatePart("HoodCrest", PrimitiveType.Cube, new Vector3(0f, top + 0.04f, len * 0.44f), new Vector3(0.055f, 0.07f, 0.055f), Quaternion.identity, mat, false, GoldTrimColor);
+            CreatePart("ChromeSill", PrimitiveType.Cube, new Vector3(0f, cl + 0.05f, 0f), new Vector3(w * 1.02f, 0.05f, len * 0.88f), Quaternion.identity, mat, false, ChromeTrimColor);
+            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, top + 0.12f, -len * 0.05f), new Vector3(w * 0.80f, 0.22f, len * 0.54f), Quaternion.identity, mat, true);
+            CreatePart("SunRoof", PrimitiveType.Cube, new Vector3(0f, top + 0.235f, -len * 0.05f), new Vector3(w * 0.68f, 0.03f, len * 0.34f), Quaternion.identity, glass, false, GlassTintColor);
+            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, top + 0.12f, len * 0.22f), new Vector3(w * 0.74f, 0.16f, 0.10f), Quaternion.identity, glass, false, GlassTintColor);
+            return top + 0.27f;
         }
 
-        private float BuildElectricCar(float w, float len, float ch, float cl, Material mat)
+        // 9. Iconic Colorful Indian Heavy Highway Cargo Truck
+        private float BuildIndianTruck(float w, float len, float ch, float cl, Material mat, Material glass)
         {
-            float baseTop = cl + ch;
-            CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w, ch, len), Quaternion.identity, mat, true);
-            // Glowing neon cyan EV front grille bar + lower eco skirt
-            CreatePart("EvLightBar", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.62f, len * 0.495f), new Vector3(w * 0.86f, 0.05f, 0.06f), Quaternion.identity, mat, false, EcoGlowColor);
-            CreatePart("EvSkirt", PrimitiveType.Cube, new Vector3(0f, cl + 0.04f, 0f), new Vector3(w * 1.02f, 0.05f, len * 0.80f), Quaternion.identity, mat, false, EcoGlowColor);
-            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.11f, -len * 0.02f), new Vector3(w * 0.82f, 0.21f, len * 0.56f), Quaternion.identity, mat, true);
-            CreatePart("GlassRoof", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.22f, -len * 0.02f), new Vector3(w * 0.76f, 0.04f, len * 0.52f), Quaternion.identity, mat, false, WindowGlassColor);
-            return baseTop + 0.26f;
+            float top = cl + ch;
+            CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.45f, 0f), new Vector3(w * 0.96f, ch * 0.85f, len), Quaternion.identity, mat, true);
+            // Decorated bright orange/gold cab + iconic forehead crown fairing
+            CreatePart("TruckCab", PrimitiveType.Cube, new Vector3(0f, top + 0.16f, len * 0.30f), new Vector3(w * 0.92f, 0.34f, len * 0.30f), Quaternion.identity, mat, true);
+            CreatePart("CrownBand", PrimitiveType.Cube, new Vector3(0f, top + 0.38f, len * 0.36f), new Vector3(w * 0.94f, 0.14f, len * 0.18f), Quaternion.identity, mat, false, OrangeDecorColor);
+            CreatePart("CrownGold", PrimitiveType.Cube, new Vector3(0f, top + 0.46f, len * 0.36f), new Vector3(w * 0.72f, 0.06f, len * 0.12f), Quaternion.identity, mat, false, GoldTrimColor);
+            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, top + 0.18f, len * 0.455f), new Vector3(w * 0.82f, 0.18f, 0.07f), Quaternion.identity, glass, false, GlassTintColor);
+            // Tall colorful cargo box with bright decorative bands
+            CreatePart("CargoBox", PrimitiveType.Cube, new Vector3(0f, top + 0.26f, -len * 0.18f), new Vector3(w * 0.96f, 0.54f, len * 0.60f), Quaternion.identity, mat, false, AccentWhiteColor);
+            CreatePart("CargoStripe1", PrimitiveType.Cube, new Vector3(0f, top + 0.18f, -len * 0.18f), new Vector3(w * 0.99f, 0.10f, len * 0.58f), Quaternion.identity, mat, false, OrangeDecorColor);
+            CreatePart("CargoStripe2", PrimitiveType.Cube, new Vector3(0f, top + 0.36f, -len * 0.18f), new Vector3(w * 0.99f, 0.08f, len * 0.58f), Quaternion.identity, mat, false, GoldTrimColor);
+            return top + 0.55f;
         }
 
-        private float BuildClassicCar(float w, float len, float ch, float cl, Material mat)
+        // 10. Iconic Indian Tractor (huge rear wheels + slim engine hood + chrome chimney + canopy!)
+        private void BuildIndianTractor(float w, float len, Material bodyMat, Material glassMat)
         {
-            float baseTop = cl + ch;
-            CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w, ch, len), Quaternion.identity, mat, true);
-            // Upright vintage chrome radiator grille + twin chrome headlights
-            CreatePart("ChromeGrille", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.56f, len * 0.495f), new Vector3(w * 0.36f, ch * 0.75f, 0.07f), Quaternion.identity, mat, false, ChromeTrimColor);
-            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.12f, -len * 0.08f), new Vector3(w * 0.76f, 0.22f, len * 0.42f), Quaternion.identity, mat, false, AccentWhiteColor);
-            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.12f, len * 0.13f), new Vector3(w * 0.72f, 0.16f, 0.09f), Quaternion.identity, mat, false, WindowGlassColor);
-            return baseTop + 0.25f;
+            // Huge oversized thick treaded rear tires + smaller front steering tires
+            CreateWheel("RL", new Vector3(-w * 0.46f, 0.23f, -len * 0.24f), 0.42f, 0.22f, bodyMat);
+            CreateWheel("RR", new Vector3(w * 0.46f, 0.23f, -len * 0.24f), 0.42f, 0.22f, bodyMat);
+            CreateWheel("FL", new Vector3(-w * 0.36f, 0.14f, len * 0.34f), 0.24f, 0.14f, bodyMat);
+            CreateWheel("FR", new Vector3(w * 0.36f, 0.14f, len * 0.34f), 0.24f, 0.14f, bodyMat);
+
+            // Narrow sculpted colored engine bonnet + radiator grille
+            CreatePart("EngineHood", PrimitiveType.Cube, new Vector3(0f, 0.34f, len * 0.14f), new Vector3(w * 0.48f, 0.32f, len * 0.54f), Quaternion.identity, bodyMat, true);
+            CreatePart("TractorGrille", PrimitiveType.Cube, new Vector3(0f, 0.33f, len * 0.42f), new Vector3(w * 0.42f, 0.24f, 0.06f), Quaternion.identity, bodyMat, false, DarkCladdingColor);
+            // Round tractor side headlights
+            CreatePart("HeadlightL", PrimitiveType.Sphere, new Vector3(-w * 0.32f, 0.34f, len * 0.38f), new Vector3(0.11f, 0.11f, 0.09f), Quaternion.identity, bodyMat, false, HeadlightColor);
+            CreatePart("HeadlightR", PrimitiveType.Sphere, new Vector3(w * 0.32f, 0.34f, len * 0.38f), new Vector3(0.11f, 0.11f, 0.09f), Quaternion.identity, bodyMat, false, HeadlightColor);
+            // Tall upright chrome exhaust pipe chimney
+            CreatePart("ExhaustPipe", PrimitiveType.Cylinder, new Vector3(w * 0.18f, 0.62f, len * 0.22f), new Vector3(0.06f, 0.26f, 0.06f), Quaternion.identity, bodyMat, false, ChromeTrimColor);
+            // Driver seat + rear mudguards
+            CreatePart("MudguardL", PrimitiveType.Cube, new Vector3(-w * 0.42f, 0.46f, -len * 0.24f), new Vector3(0.20f, 0.08f, len * 0.42f), Quaternion.identity, bodyMat, true);
+            CreatePart("MudguardR", PrimitiveType.Cube, new Vector3(w * 0.42f, 0.46f, -len * 0.24f), new Vector3(0.20f, 0.08f, len * 0.42f), Quaternion.identity, bodyMat, true);
+            CreatePart("DriverSeat", PrimitiveType.Cube, new Vector3(0f, 0.44f, -len * 0.26f), new Vector3(w * 0.36f, 0.14f, 0.26f), Quaternion.identity, bodyMat, false, DarkCladdingColor);
+            // Canopy sunshade frame
+            CreatePart("PillarL", PrimitiveType.Cylinder, new Vector3(-w * 0.34f, 0.66f, -len * 0.32f), new Vector3(0.045f, 0.24f, 0.045f), Quaternion.identity, bodyMat, false, ChromeTrimColor);
+            CreatePart("PillarR", PrimitiveType.Cylinder, new Vector3(w * 0.34f, 0.66f, -len * 0.32f), new Vector3(0.045f, 0.24f, 0.045f), Quaternion.identity, bodyMat, false, ChromeTrimColor);
+            CreatePart("CanopyRoof", PrimitiveType.Cube, new Vector3(0f, 0.90f, -len * 0.22f), new Vector3(w * 0.78f, 0.06f, len * 0.44f), Quaternion.identity, bodyMat, false, AccentWhiteColor);
+            // Crisp roof direction arrow
+            CreatePart("DirArrowShaft", PrimitiveType.Cube, new Vector3(0f, 0.95f, -len * 0.24f), new Vector3(w * 0.15f, 0.025f, 0.18f), Quaternion.identity, bodyMat, false, GoldTrimColor);
+            CreatePart("DirArrowHead", PrimitiveType.Cube, new Vector3(0f, 0.95f, -len * 0.12f), new Vector3(w * 0.26f, 0.025f, 0.11f), Quaternion.Euler(0f, 45f, 0f), bodyMat, false, GoldTrimColor);
         }
 
-        private float BuildLuxuryCar(float w, float len, float ch, float cl, Material mat)
+        // 11. Tough Utility Pickup Truck (matches ref image 1 ribbed cargo bed!)
+        private float BuildPickupTruck(float w, float len, float ch, float cl, Material mat, Material glass)
         {
-            float baseTop = cl + ch;
+            float top = cl + ch;
             CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w, ch, len), Quaternion.identity, mat, true);
-            CreatePart("LuxuryGrille", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.56f, len * 0.495f), new Vector3(w * 0.42f, ch * 0.65f, 0.07f), Quaternion.identity, mat, false, ChromeTrimColor);
-            CreatePart("GoldCrest", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.04f, len * 0.44f), new Vector3(0.06f, 0.07f, 0.06f), Quaternion.identity, mat, false, GoldTrimColor);
-            CreatePart("SilverSill", PrimitiveType.Cube, new Vector3(0f, cl + 0.05f, 0f), new Vector3(w * 1.03f, 0.06f, len * 0.90f), Quaternion.identity, mat, false, ChromeTrimColor);
-            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.12f, -len * 0.06f), new Vector3(w * 0.84f, 0.24f, len * 0.58f), Quaternion.identity, mat, true);
-            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.12f, len * 0.23f), new Vector3(w * 0.78f, 0.17f, 0.10f), Quaternion.identity, mat, false, WindowGlassColor);
-            CreatePart("SunRoof", PrimitiveType.Cube, new Vector3(0f, baseTop + 0.25f, -len * 0.06f), new Vector3(w * 0.66f, 0.03f, len * 0.34f), Quaternion.identity, mat, false, WindowGlassColor);
-            return baseTop + 0.28f;
+            CreatePart("CrewCab", PrimitiveType.Cube, new Vector3(0f, top + 0.13f, len * 0.12f), new Vector3(w * 0.88f, 0.25f, len * 0.36f), Quaternion.identity, mat, true);
+            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, top + 0.13f, len * 0.30f), new Vector3(w * 0.80f, 0.17f, 0.10f), Quaternion.identity, glass, false, GlassTintColor);
+            // Open cargo bed with orange/amber ribbed bed slats!
+            CreatePart("BedFloor", PrimitiveType.Cube, new Vector3(0f, top + 0.01f, -len * 0.26f), new Vector3(w * 0.78f, 0.04f, len * 0.40f), Quaternion.identity, mat, false, DarkCladdingColor);
+            CreatePart("BedSlat1", PrimitiveType.Cube, new Vector3(-w * 0.18f, top + 0.03f, -len * 0.26f), new Vector3(0.06f, 0.03f, len * 0.38f), Quaternion.identity, mat, false, OrangeDecorColor);
+            CreatePart("BedSlat2", PrimitiveType.Cube, new Vector3(0f, top + 0.03f, -len * 0.26f), new Vector3(0.06f, 0.03f, len * 0.38f), Quaternion.identity, mat, false, OrangeDecorColor);
+            CreatePart("BedSlat3", PrimitiveType.Cube, new Vector3(w * 0.18f, top + 0.03f, -len * 0.26f), new Vector3(0.06f, 0.03f, len * 0.38f), Quaternion.identity, mat, false, OrangeDecorColor);
+            CreatePart("RollBar", PrimitiveType.Cube, new Vector3(0f, top + 0.18f, -len * 0.09f), new Vector3(w * 0.82f, 0.07f, 0.07f), Quaternion.identity, mat, false, ChromeTrimColor);
+            return top + 0.28f;
+        }
+
+        // 12. Twin-Stripe Sports / Muscle Car (matches ref images 1 & 2!)
+        private float BuildSportsCar(float w, float len, float ch, float cl, Material mat, Material glass)
+        {
+            float top = cl + ch;
+            CreatePart("Chassis", PrimitiveType.Cube, new Vector3(0f, cl + ch * 0.5f, 0f), new Vector3(w, ch, len), Quaternion.identity, mat, true);
+            CreatePart("StripeL", PrimitiveType.Cube, new Vector3(-w * 0.14f, top + 0.01f, 0f), new Vector3(w * 0.11f, 0.02f, len * 0.96f), Quaternion.identity, mat, false, AccentWhiteColor);
+            CreatePart("StripeR", PrimitiveType.Cube, new Vector3(w * 0.14f, top + 0.01f, 0f), new Vector3(w * 0.11f, 0.02f, len * 0.96f), Quaternion.identity, mat, false, AccentWhiteColor);
+            CreatePart("Cabin", PrimitiveType.Cube, new Vector3(0f, top + 0.10f, -len * 0.05f), new Vector3(w * 0.76f, 0.19f, len * 0.44f), Quaternion.identity, mat, true);
+            CreatePart("Windshield", PrimitiveType.Cube, new Vector3(0f, top + 0.10f, len * 0.17f), new Vector3(w * 0.72f, 0.15f, 0.11f), Quaternion.identity, glass, false, GlassTintColor);
+            CreatePart("GTWing", PrimitiveType.Cube, new Vector3(0f, top + 0.13f, -len * 0.43f), new Vector3(w * 0.94f, 0.05f, 0.15f), Quaternion.identity, mat, false, DarkCladdingColor);
+            return top + 0.22f;
         }
 
         private GameObject CreatePart(
@@ -620,10 +667,7 @@ namespace JamOut.Vehicles
             go.transform.localScale = localScale;
 
             Collider col = go.GetComponent<Collider>();
-            if (col != null)
-            {
-                Destroy(col);
-            }
+            if (col != null) Destroy(col);
 
             Renderer rend = go.GetComponent<Renderer>();
             if (rend != null)
@@ -631,14 +675,8 @@ namespace JamOut.Vehicles
                 rend.sharedMaterial = mat;
                 rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
                 rend.receiveShadows = false;
-                if (tintWithBodyColor)
-                {
-                    _tintedRenderers.Add(rend);
-                }
-                else if (fixedColor.HasValue)
-                {
-                    VehicleSkin.ApplyColor(rend, fixedColor.Value, _mpb);
-                }
+                if (tintWithBodyColor) _tintedRenderers.Add(rend);
+                else if (fixedColor.HasValue) VehicleSkin.ApplyColor(rend, fixedColor.Value, _mpb);
             }
 
             _visualParts.Add(go);
